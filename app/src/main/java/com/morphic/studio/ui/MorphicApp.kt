@@ -1,13 +1,11 @@
 package com.morphic.studio.ui
 
-import androidx.compose.animation.AnimatedContent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,18 +15,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,41 +41,53 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.morphic.studio.data.model.EngineMode
-import com.morphic.studio.data.model.MorphicTab
-import com.morphic.studio.ui.components.MorphicPrismLogo
-import com.morphic.studio.ui.components.bouncyClick
-import com.morphic.studio.ui.mockup.MockupScreen
-import com.morphic.studio.ui.prompt.PromptScreen
-import com.morphic.studio.ui.settings.EngineSettingsSheet
-import com.morphic.studio.ui.studio.StudioScreen
-import com.morphic.studio.ui.theme.MorphicColors
+import com.morphic.studio.data.model.MainTab
+import com.morphic.studio.ui.components.MorphicMechanicalMark
+import com.morphic.studio.ui.components.StatusLedBadge
+import com.morphic.studio.ui.components.mechanicalClick
+import com.morphic.studio.ui.explore.ExploreScreen
+import com.morphic.studio.ui.index.IndexScreen
+import com.morphic.studio.ui.motion.MotionScreen
+import com.morphic.studio.ui.settings.SettingsSheet
+import com.morphic.studio.ui.theme.MechColors
+import com.morphic.studio.ui.vault.DesignDossierSheet
+import com.morphic.studio.ui.vault.VaultInspectScreen
 import kotlinx.coroutines.delay
 
 @Composable
-fun MorphicApp(viewModel: MorphicViewModel = viewModel()) {
+fun MorphicApp(
+    sharedImageUri: Uri? = null,
+    onSharedImageConsumed: () -> Unit = {},
+    viewModel: MorphicViewModel = viewModel()
+) {
     val uiState by viewModel.uiState.collectAsState()
     var showSettings by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiState.statusBanner) {
-        if (uiState.statusBanner != null) {
-            delay(3200)
-            viewModel.clearStatusBanner()
+    LaunchedEffect(sharedImageUri) {
+        if (sharedImageUri != null) {
+            viewModel.analyzeImageUri(sharedImageUri)
+            onSharedImageConsumed()
+        }
+    }
+
+    LaunchedEffect(uiState.statusToast) {
+        if (uiState.statusToast != null) {
+            delay(2800)
+            viewModel.clearToast()
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MorphicColors.Canvas)
+            .background(MechColors.Canvas)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Minimal Functional Top Bar
+        // Machined Precision Top Bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -88,171 +99,189 @@ fun MorphicApp(viewModel: MorphicViewModel = viewModel()) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                MorphicPrismLogo(size = 28.dp, animateOnLaunch = true)
-                Text(
-                    text = "MORPHIC",
-                    style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 1.4.sp),
-                    color = MorphicColors.TextPrimary
-                )
+                MorphicMechanicalMark(size = 25.dp)
+                Column {
+                    Text(
+                        text = "MORPHIC",
+                        style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 1.6.sp),
+                        color = MechColors.TextPrimary
+                    )
+                    Text(
+                        text = "UI/UX & MOTION ARCHIVE v2",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MechColors.TextMuted
+                    )
+                }
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val isApiActive = uiState.engineMode == EngineMode.GEMINI_API && uiState.apiKey.isNotBlank()
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(MorphicColors.Surface)
-                        .border(1.dp, MorphicColors.HairlineBorder, RoundedCornerShape(999.dp))
-                        .bouncyClick { showSettings = true }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(if (isApiActive) MorphicColors.MintTeal else MorphicColors.ElectricIris)
-                    )
-                    Text(
-                        text = if (isApiActive) uiState.selectedModel.modelId else "OFFLINE ENGINE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MorphicColors.TextSecondary
-                    )
-                }
-
+                StatusLedBadge(
+                    label = if (uiState.apiKey.isNotBlank()) "VISION ON" else "LOCAL HEX",
+                    active = uiState.apiKey.isNotBlank(),
+                    onClick = { showSettings = true }
+                )
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(MorphicColors.Surface)
-                        .border(1.dp, MorphicColors.HairlineBorder, CircleShape)
-                        .bouncyClick { showSettings = true },
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(MechColors.Chassis)
+                        .border(1.dp, MechColors.Hairline, RoundedCornerShape(7.dp))
+                        .mechanicalClick { showSettings = true },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = "Engine Settings",
-                        tint = MorphicColors.TextPrimary,
-                        modifier = Modifier.size(17.dp)
+                        tint = MechColors.TextPrimary,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
         }
 
-        // Compact 3-Tab Switcher
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MorphicColors.Surface)
-                .border(1.dp, MorphicColors.HairlineBorder, RoundedCornerShape(14.dp))
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            MorphicTab.entries.forEach { tab ->
-                val selected = uiState.activeTab == tab
-                val icon = when (tab) {
-                    MorphicTab.STUDIO -> Icons.Rounded.Tune
-                    MorphicTab.MOCKUP -> Icons.Rounded.Smartphone
-                    MorphicTab.PROMPT -> Icons.Rounded.Code
-                }
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) MorphicColors.ElectricIris else Color.Transparent)
-                        .bouncyClick { viewModel.selectTab(tab) }
-                        .padding(vertical = 9.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (selected) Color.White else MorphicColors.TextSecondary,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) Color.White else MorphicColors.TextSecondary
-                    )
-                }
-            }
-        }
+        HorizontalDivider(color = MechColors.Hairline, thickness = 1.dp)
 
-        // Compact Live Status Toast Banner
+        // Compact Telemetry Toast Banner
         AnimatedVisibility(
-            visible = uiState.statusBanner != null,
+            visible = uiState.statusToast != null,
             enter = fadeIn() + slideInVertically { -it / 2 },
             exit = fadeOut() + slideOutVertically { -it / 2 }
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MorphicColors.SurfaceElevated)
-                    .border(1.dp, MorphicColors.MintTeal.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .background(MechColors.Chassis)
+                    .padding(horizontal = 16.dp, vertical = 7.dp)
             ) {
                 Text(
-                    text = uiState.statusBanner.orEmpty(),
+                    text = "// ${uiState.statusToast.orEmpty()}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MorphicColors.MintTeal
+                    color = MechColors.PhosphorMint
                 )
             }
         }
 
-        // Main 3-Tab Content Host
+        // Main Active Viewport
         Box(modifier = Modifier.weight(1f)) {
-            AnimatedContent(
-                targetState = uiState.activeTab,
-                transitionSpec = {
-                    fadeIn(tween(200)) togetherWith fadeOut(tween(160))
-                },
-                label = "tab_content"
-            ) { tab ->
-                when (tab) {
-                    MorphicTab.STUDIO -> StudioScreen(
-                        uiState = uiState,
-                        onPromptChange = viewModel::updatePrompt,
-                        onEnhanceIdea = viewModel::enhanceIdea,
-                        onSelectPrimaryDesign = viewModel::selectPrimaryDesign,
-                        onSelectSecondaryDesign = viewModel::selectSecondaryDesign,
-                        onToggleAnimation = viewModel::toggleAnimation,
-                        onAutoMatchAnimations = viewModel::autoMatchAnimationsToStyle,
-                        onGenerateMockup = { viewModel.generateMockup(isNewVariant = false) }
+            when (uiState.activeTab) {
+                MainTab.INDEX -> IndexScreen(
+                    uiState = uiState,
+                    onSearchTextChange = viewModel::updateHomeSearch,
+                    onSearchSubmit = viewModel::launchDesignSearch,
+                    onOpenStyleSpec = viewModel::openStyleSpecSheet
+                )
+                MainTab.EXPLORE -> ExploreScreen(
+                    uiState = uiState,
+                    onQueryChange = viewModel::updateExploreQueryText,
+                    onSubmitSearch = viewModel::launchDesignSearch,
+                    onSwitchSource = viewModel::switchExploreSource,
+                    onBrowserNavigated = viewModel::onBrowserNavigated,
+                    onBookmarkPage = viewModel::bookmarkCurrentPage,
+                    onScanViewport = viewModel::analyzeCapturedBitmap
+                )
+                MainTab.MOTION -> MotionScreen(
+                    uiState = uiState,
+                    galaxyRepo = viewModel.galaxyRepo,
+                    onSelectSubTab = viewModel::selectMotionSubTab,
+                    onSyncGalaxy = viewModel::syncGalaxyCatalog,
+                    onSelectGalaxyCategory = viewModel::selectGalaxyCategory,
+                    onGalaxySearchChange = viewModel::updateGalaxySearch,
+                    onLoadMoreGalaxy = viewModel::loadMoreGalaxyItems,
+                    onOpenGalaxyItem = viewModel::openGalaxyPreview,
+                    onCloseGalaxyPreview = viewModel::closeGalaxyPreview,
+                    onToggleGalaxyDarkStage = viewModel::toggleGalaxyDarkStage,
+                    onSelectMotionDomain = viewModel::selectMotionDomain,
+                    onOpenMotionLabEntry = viewModel::openMotionLabEntry,
+                    onSwitchMotionPortal = viewModel::switchMotionPortal,
+                    onMotionPortalQueryChange = viewModel::updateMotionPortalQuery,
+                    onSubmitMotionPortalSearch = viewModel::submitMotionPortalSearch,
+                    onPostToast = viewModel::postToast
+                )
+                MainTab.VAULT -> VaultInspectScreen(
+                    uiState = uiState,
+                    onPickScreenshot = viewModel::analyzeImageUri,
+                    onOpenDossier = viewModel::openDossier,
+                    onDeleteDossier = viewModel::deleteDossier,
+                    onOpenBookmark = viewModel::openDirectExploreUrl,
+                    onDeleteBookmark = viewModel::deleteBookmark
+                )
+            }
+        }
+
+        // Precision Machined Bottom Navigation Rail
+        HorizontalDivider(color = MechColors.HairlineBright, thickness = 1.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MechColors.Chassis)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            MainTab.entries.forEach { tab ->
+                val active = uiState.activeTab == tab
+                val icon = when (tab) {
+                    MainTab.INDEX -> Icons.Rounded.GridView
+                    MainTab.EXPLORE -> Icons.Rounded.Public
+                    MainTab.MOTION -> Icons.Rounded.Animation
+                    MainTab.VAULT -> Icons.Rounded.DocumentScanner
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (active) MechColors.Plate else MechColors.Chassis)
+                        .border(
+                            1.dp,
+                            if (active) MechColors.HairlineBright else MechColors.Chassis,
+                            RoundedCornerShape(7.dp)
+                        )
+                        .mechanicalClick { viewModel.selectTab(tab) }
+                        .padding(vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.45f)
+                            .height(2.dp)
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(if (active) MechColors.SignalOrange else MechColors.Chassis)
                     )
-                    MorphicTab.MOCKUP -> MockupScreen(
-                        uiState = uiState,
-                        onModeChange = viewModel::setSandboxMode,
-                        onRegenerateVariant = { viewModel.generateMockup(isNewVariant = true) },
-                        onSelectVersion = viewModel::selectVersion,
-                        onElementInspected = viewModel::onElementInspected,
-                        onDismissInspector = viewModel::dismissElementInspector,
-                        onApplyPatch = viewModel::applyElementPatch,
-                        onConsumePatch = viewModel::consumePendingPatch,
-                        onGenerateFirst = { viewModel.generateMockup(isNewVariant = false) }
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = tab.label,
+                        tint = if (active) MechColors.TextPrimary else MechColors.TextMuted,
+                        modifier = Modifier.size(18.dp)
                     )
-                    MorphicTab.PROMPT -> PromptScreen(uiState = uiState)
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (active) MechColors.SignalOrange else MechColors.TextMuted
+                    )
                 }
             }
         }
     }
 
+    // Active Design Spec Dossier Modal (triggered from EXPLORE or INSPECT)
+    val dossier = uiState.activeDossier
+    if (dossier != null) {
+        DesignDossierSheet(
+            dossier = dossier,
+            onPostToast = viewModel::postToast,
+            onDismiss = { viewModel.openDossier(null) }
+        )
+    }
+
     if (showSettings) {
-        EngineSettingsSheet(
+        SettingsSheet(
             currentApiKey = uiState.apiKey,
             currentModel = uiState.selectedModel,
-            currentEngineMode = uiState.engineMode,
-            onSave = viewModel::saveEngineSettings,
+            onSave = viewModel::saveSettings,
             onDismiss = { showSettings = false }
         )
     }

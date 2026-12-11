@@ -1,371 +1,411 @@
 package com.morphic.studio.ui
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.morphic.studio.data.catalog.DesignCatalog
-import com.morphic.studio.data.engine.MorphicBridgeScript
-import com.morphic.studio.data.engine.ProceduralMockupEngine
-import com.morphic.studio.data.model.DesignPreset
-import com.morphic.studio.data.model.ElementOverride
-import com.morphic.studio.data.model.EngineMode
+import com.morphic.studio.data.catalog.DesignEncyclopedia
+import com.morphic.studio.data.engine.DesignDeconstructorEngine
+import com.morphic.studio.data.model.DesignDossier
+import com.morphic.studio.data.model.DesignSource
+import com.morphic.studio.data.model.DesignStyleSpec
+import com.morphic.studio.data.model.GalaxyItem
+import com.morphic.studio.data.model.GalaxyLoadedSnippet
 import com.morphic.studio.data.model.GeminiModelOption
-import com.morphic.studio.data.model.InspectedElement
-import com.morphic.studio.data.model.MockupVersion
-import com.morphic.studio.data.model.MorphicTab
-import com.morphic.studio.data.model.SandboxMode
-import com.morphic.studio.data.network.GeminiApiClient
-import com.morphic.studio.data.storage.SecurePreferences
+import com.morphic.studio.data.model.MainTab
+import com.morphic.studio.data.model.MotionDomain
+import com.morphic.studio.data.model.MotionLabEntry
+import com.morphic.studio.data.model.MotionSubTab
+import com.morphic.studio.data.model.MotionWebPortal
+import com.morphic.studio.data.model.SavedBookmark
+import com.morphic.studio.data.network.UiverseGalaxyRepository
+import com.morphic.studio.data.storage.MorphicStorage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
 
-data class PatchCommand(
-    val patchId: Long,
-    val morphicId: String,
-    val patchedHtml: String,
-    val updatedCss: String,
-    val updatedJs: String
-)
+data class MorphicV2State(
+    val activeTab: MainTab = MainTab.INDEX,
+    val homeSearchQuery: String = "",
+    val inspectedStyleSpec: DesignStyleSpec? = null,
 
-data class MorphicUiState(
-    val activeTab: MorphicTab = MorphicTab.STUDIO,
-    val appPrompt: String = "",
-    val primaryDesignId: String = "m3_expressive",
-    val secondaryDesignId: String? = null,
-    val selectedAnimationIds: Set<String> = DesignCatalog.findDesign("m3_expressive").recommendedAnimationIds.toSet(),
-    val versions: List<MockupVersion> = emptyList(),
-    val activeVersionIndex: Int = -1,
-    val sandboxMode: SandboxMode = SandboxMode.INTERACT,
-    val inspectedElement: InspectedElement? = null,
-    val pendingPatch: PatchCommand? = null,
-    val isGenerating: Boolean = false,
-    val isEnhancing: Boolean = false,
-    val isPatching: Boolean = false,
-    val statusBanner: String? = null,
+    // Explore (Endless Multi-Source Real Designs)
+    val activeSource: DesignSource = DesignSource.DRIBBBLE,
+    val exploreQuery: String = "",
+    val exploreUrl: String = DesignSource.DRIBBBLE.baseHomeUrl,
+    val exploreLoadToken: Long = 1L,
+    val currentBrowserUrl: String = DesignSource.DRIBBBLE.baseHomeUrl,
+    val currentBrowserTitle: String = "Dribbble",
+
+    // Motion (Galaxy 3.8K+ + Motion Lab + Endless Web Portals)
+    val motionSubTab: MotionSubTab = MotionSubTab.GALAXY,
+    val galaxyItems: List<GalaxyItem> = emptyList(),
+    val galaxyLoading: Boolean = false,
+    val galaxyError: String? = null,
+    val galaxySelectedCategory: String = "ALL",
+    val galaxySearchQuery: String = "",
+    val galaxyVisibleLimit: Int = 60,
+    val activeGalaxyItem: GalaxyItem? = null,
+    val activeGalaxySnippet: GalaxyLoadedSnippet? = null,
+    val galaxySnippetLoading: Boolean = false,
+    val galaxyDarkStage: Boolean = true,
+
+    val activeMotionDomain: MotionDomain? = null,
+    val activeMotionLabEntry: MotionLabEntry? = null,
+
+    val activeMotionPortal: MotionWebPortal = MotionWebPortal.LOTTIEFILES,
+    val motionPortalQuery: String = "",
+    val motionPortalUrl: String = MotionWebPortal.LOTTIEFILES.homeUrl,
+    val motionPortalLoadToken: Long = 1L,
+
+    // Inspector & Vault
+    val isAnalyzingScreen: Boolean = false,
+    val activeDossier: DesignDossier? = null,
+    val savedDossiers: List<DesignDossier> = emptyList(),
+    val savedBookmarks: List<SavedBookmark> = emptyList(),
+
+    // Settings & Feedback
     val apiKey: String = "",
-    val selectedModel: GeminiModelOption = GeminiModelOption.GEMINI_4_NEON,
-    val engineMode: EngineMode = EngineMode.OFFLINE_ENGINE
+    val selectedModel: GeminiModelOption = GeminiModelOption.GEMINI_2_5_FLASH,
+    val statusToast: String? = null
 ) {
-    val primaryDesign: DesignPreset
-        get() = DesignCatalog.findDesign(primaryDesignId)
+    val galaxyCategories: List<Pair<String, Int>>
+        get() {
+            if (galaxyItems.isEmpty()) return listOf("ALL" to 0)
+            val counts = galaxyItems.groupingBy { it.category }.eachCount()
+            return listOf("ALL" to galaxyItems.size) + counts.entries
+                .sortedByDescending { it.value }
+                .map { it.key to it.value }
+        }
 
-    val secondaryDesign: DesignPreset?
-        get() = secondaryDesignId?.let { DesignCatalog.findDesign(it) }
-
-    val activeVersion: MockupVersion?
-        get() = versions.getOrNull(activeVersionIndex)
+    val filteredGalaxyItems: List<GalaxyItem>
+        get() {
+            val q = galaxySearchQuery.trim()
+            return galaxyItems.filter { item ->
+                val catMatch = galaxySelectedCategory == "ALL" || item.category == galaxySelectedCategory
+                val qMatch = q.isEmpty() ||
+                    item.displayTitle.contains(q, ignoreCase = true) ||
+                    item.author.contains(q, ignoreCase = true) ||
+                    item.category.contains(q, ignoreCase = true)
+                catMatch && qMatch
+            }
+        }
 }
 
 class MorphicViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val securePrefs = SecurePreferences(application)
-    private val geminiClient = GeminiApiClient()
+    private val storage = MorphicStorage(application)
+    val galaxyRepo = UiverseGalaxyRepository(application)
+    private val deconstructor = DesignDeconstructorEngine()
 
     private val _uiState = MutableStateFlow(
-        MorphicUiState(
-            apiKey = securePrefs.getApiKey(),
-            selectedModel = securePrefs.getSelectedModel(),
-            engineMode = securePrefs.getEngineMode()
+        MorphicV2State(
+            apiKey = storage.getApiKey(),
+            selectedModel = storage.getSelectedModel(),
+            savedDossiers = storage.loadDossiers(),
+            savedBookmarks = storage.loadBookmarks()
         )
     )
-    val uiState: StateFlow<MorphicUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<MorphicV2State> = _uiState.asStateFlow()
 
-    fun selectTab(tab: MorphicTab) {
-        _uiState.update { it.copy(activeTab = tab, statusBanner = null) }
+    init {
+        syncGalaxyCatalog(forceRefresh = false)
     }
 
-    fun updatePrompt(text: String) {
-        _uiState.update { it.copy(appPrompt = text) }
-    }
-
-    fun selectPrimaryDesign(designId: String) {
-        _uiState.update { state ->
-            val cleanedSecondary = if (state.secondaryDesignId == designId) null else state.secondaryDesignId
-            state.copy(primaryDesignId = designId, secondaryDesignId = cleanedSecondary)
+    fun selectTab(tab: MainTab) {
+        _uiState.update { it.copy(activeTab = tab) }
+        if (tab == MainTab.MOTION && _uiState.value.galaxyItems.isEmpty() && !_uiState.value.galaxyLoading) {
+            syncGalaxyCatalog(forceRefresh = false)
         }
     }
 
-    fun selectSecondaryDesign(designId: String?) {
-        _uiState.update { state ->
-            val valid = if (designId == state.primaryDesignId) null else designId
-            state.copy(secondaryDesignId = valid)
-        }
+    fun updateHomeSearch(query: String) {
+        _uiState.update { it.copy(homeSearchQuery = query) }
     }
 
-    fun toggleAnimation(animId: String) {
-        _uiState.update { state ->
-            val updated = state.selectedAnimationIds.toMutableSet()
-            if (!updated.add(animId)) {
-                updated.remove(animId)
-            }
-            state.copy(selectedAnimationIds = updated)
-        }
+    fun openStyleSpecSheet(spec: DesignStyleSpec?) {
+        _uiState.update { it.copy(inspectedStyleSpec = spec) }
     }
 
-    fun autoMatchAnimationsToStyle() {
-        _uiState.update { state ->
-            val primaryRecs = state.primaryDesign.recommendedAnimationIds.toSet()
-            val secondaryRecs = state.secondaryDesign?.recommendedAnimationIds?.take(2)?.toSet().orEmpty()
-            state.copy(
-                selectedAnimationIds = primaryRecs + secondaryRecs,
-                statusBanner = "Matched ${(primaryRecs + secondaryRecs).size} animations to ${state.primaryDesign.name}"
-            )
-        }
-    }
-
-    fun saveEngineSettings(apiKey: String, model: GeminiModelOption, mode: EngineMode) {
-        val trimmed = apiKey.trim()
-        securePrefs.saveApiKey(trimmed)
-        securePrefs.saveSelectedModel(model)
-        val effectiveMode = if (mode == EngineMode.GEMINI_API && trimmed.isBlank()) {
-            EngineMode.OFFLINE_ENGINE
-        } else {
-            mode
-        }
-        securePrefs.saveEngineMode(effectiveMode)
+    fun launchDesignSearch(query: String, source: DesignSource = _uiState.value.activeSource) {
+        val url = DesignEncyclopedia.buildDesignSearchUrl(source, query)
         _uiState.update {
             it.copy(
-                apiKey = trimmed,
-                selectedModel = model,
-                engineMode = effectiveMode,
-                statusBanner = if (effectiveMode == EngineMode.GEMINI_API) {
-                    "Active engine: ${model.modelId}"
-                } else {
-                    "Active engine: Offline Procedural"
-                }
+                activeTab = MainTab.EXPLORE,
+                inspectedStyleSpec = null,
+                activeSource = source,
+                exploreQuery = query,
+                exploreUrl = url,
+                currentBrowserUrl = url,
+                currentBrowserTitle = source.title,
+                exploreLoadToken = System.currentTimeMillis()
             )
         }
     }
 
-    fun enhanceIdea() {
-        val state = _uiState.value
-        if (state.isEnhancing) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isEnhancing = true, statusBanner = null) }
-            val useApi = state.engineMode == EngineMode.GEMINI_API && state.apiKey.isNotBlank() && state.appPrompt.isNotBlank()
-            val enhanced = if (useApi) {
-                geminiClient.enhanceIdea(
-                    apiKey = state.apiKey,
-                    modelId = state.selectedModel.modelId,
-                    rawIdea = state.appPrompt
-                ).map { it.enhancedPrompt }.getOrElse {
-                    ProceduralMockupEngine.enhanceIdeaOffline(state.appPrompt)
-                }
-            } else {
-                ProceduralMockupEngine.enhanceIdeaOffline(state.appPrompt)
-            }
-            _uiState.update {
-                it.copy(
-                    appPrompt = enhanced,
-                    isEnhancing = false
-                )
-            }
+    fun openDirectExploreUrl(url: String, title: String) {
+        _uiState.update {
+            it.copy(
+                activeTab = MainTab.EXPLORE,
+                exploreUrl = url,
+                currentBrowserUrl = url,
+                currentBrowserTitle = title,
+                exploreLoadToken = System.currentTimeMillis()
+            )
         }
     }
 
-    fun generateMockup(isNewVariant: Boolean = false) {
-        val state = _uiState.value
-        if (state.isGenerating) return
+    fun updateExploreQueryText(q: String) {
+        _uiState.update { it.copy(exploreQuery = q) }
+    }
 
-        val effectivePrompt = state.appPrompt.trim().ifEmpty {
-            "A crypto portfolio tracker with live price alerts and quick swap"
+    fun switchExploreSource(source: DesignSource) {
+        val q = _uiState.value.exploreQuery
+        val url = DesignEncyclopedia.buildDesignSearchUrl(source, q)
+        _uiState.update {
+            it.copy(
+                activeSource = source,
+                exploreUrl = url,
+                currentBrowserUrl = url,
+                currentBrowserTitle = source.title,
+                exploreLoadToken = System.currentTimeMillis()
+            )
         }
-        val nextVariant = if (isNewVariant) state.versions.size + 1 else 1
-        val selectedAnims = DesignCatalog.findAnimations(state.selectedAnimationIds)
+    }
 
+    fun onBrowserNavigated(url: String, title: String?) {
+        _uiState.update {
+            it.copy(
+                currentBrowserUrl = url,
+                currentBrowserTitle = title?.takeIf { t -> t.isNotBlank() } ?: it.activeSource.title
+            )
+        }
+    }
+
+    fun bookmarkCurrentPage() {
+        val s = _uiState.value
+        val url = s.currentBrowserUrl
+        if (url.isBlank()) return
+        val existing = s.savedBookmarks.any { it.url == url }
+        if (existing) {
+            postToast("Already saved in Vault")
+            return
+        }
+        val bm = SavedBookmark(
+            id = UUID.randomUUID().toString(),
+            title = s.currentBrowserTitle.take(64),
+            url = url,
+            sourceName = s.activeSource.title
+        )
+        val updated = listOf(bm) + s.savedBookmarks
+        storage.saveBookmarks(updated)
+        _uiState.update { it.copy(savedBookmarks = updated, statusToast = "Bookmarked to Vault") }
+    }
+
+    fun deleteBookmark(id: String) {
+        val updated = _uiState.value.savedBookmarks.filterNot { it.id == id }
+        storage.saveBookmarks(updated)
+        _uiState.update { it.copy(savedBookmarks = updated) }
+    }
+
+    // --- MOTION TAB ---
+    fun selectMotionSubTab(sub: MotionSubTab) {
+        _uiState.update { it.copy(motionSubTab = sub) }
+        if (sub == MotionSubTab.GALAXY && _uiState.value.galaxyItems.isEmpty() && !_uiState.value.galaxyLoading) {
+            syncGalaxyCatalog(forceRefresh = false)
+        }
+    }
+
+    fun syncGalaxyCatalog(forceRefresh: Boolean) {
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    appPrompt = effectivePrompt,
-                    isGenerating = true,
-                    inspectedElement = null,
-                    statusBanner = null
-                )
-            }
-
-            val useApi = state.engineMode == EngineMode.GEMINI_API && state.apiKey.isNotBlank()
-            var generatedBy = "Offline Engine"
-            var fallbackNotice: String? = null
-
-            val response = if (useApi) {
-                val apiResult = geminiClient.generateFullMockup(
-                    apiKey = state.apiKey,
-                    modelId = state.selectedModel.modelId,
-                    userPrompt = effectivePrompt,
-                    primaryStyle = state.primaryDesign,
-                    secondaryStyle = state.secondaryDesign,
-                    selectedAnimations = selectedAnims,
-                    variantNumber = nextVariant
-                )
-                apiResult.fold(
-                    onSuccess = {
-                        generatedBy = state.selectedModel.modelId
-                        it
-                    },
-                    onFailure = { err ->
-                        fallbackNotice = "API fallback to Offline Engine (${err.message?.take(48) ?: "network"})"
-                        ProceduralMockupEngine.generate(
-                            userPrompt = effectivePrompt,
-                            primaryStyle = state.primaryDesign,
-                            secondaryStyle = state.secondaryDesign,
-                            selectedAnimations = selectedAnims,
-                            variantSeed = nextVariant
+            _uiState.update { it.copy(galaxyLoading = true, galaxyError = null) }
+            val result = galaxyRepo.loadCatalog(forceRefresh)
+            result.fold(
+                onSuccess = { items ->
+                    _uiState.update {
+                        it.copy(
+                            galaxyItems = items,
+                            galaxyLoading = false,
+                            galaxyError = null,
+                            galaxyVisibleLimit = 60
                         )
                     }
-                )
-            } else {
-                ProceduralMockupEngine.generate(
-                    userPrompt = effectivePrompt,
-                    primaryStyle = state.primaryDesign,
-                    secondaryStyle = state.secondaryDesign,
-                    selectedAnimations = selectedAnims,
-                    variantSeed = nextVariant
-                )
-            }
-
-            val injectedHtml = MorphicBridgeScript.injectIntoHtml(response.mockupHtml)
-            val newVersion = MockupVersion(
-                versionNumber = nextVariant,
-                htmlContent = injectedHtml,
-                masterPrompt = response.masterPrompt,
-                generatedBy = generatedBy,
-                overrides = emptyList()
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            galaxyLoading = false,
+                            galaxyError = err.message ?: "Failed to sync Uiverse Galaxy"
+                        )
+                    }
+                }
             )
-
-            _uiState.update { cur ->
-                val updatedList = if (isNewVariant) cur.versions + newVersion else listOf(newVersion)
-                cur.copy(
-                    versions = updatedList,
-                    activeVersionIndex = updatedList.lastIndex,
-                    activeTab = MorphicTab.MOCKUP,
-                    sandboxMode = SandboxMode.INTERACT,
-                    isGenerating = false,
-                    statusBanner = fallbackNotice
-                )
-            }
         }
     }
 
-    fun selectVersion(index: Int) {
-        _uiState.update { state ->
-            if (index in state.versions.indices) {
-                state.copy(
-                    activeVersionIndex = index,
-                    inspectedElement = null,
-                    pendingPatch = null
-                )
-            } else state
-        }
+    fun selectGalaxyCategory(cat: String) {
+        _uiState.update { it.copy(galaxySelectedCategory = cat, galaxyVisibleLimit = 60) }
     }
 
-    fun setSandboxMode(mode: SandboxMode) {
+    fun updateGalaxySearch(q: String) {
+        _uiState.update { it.copy(galaxySearchQuery = q, galaxyVisibleLimit = 60) }
+    }
+
+    fun loadMoreGalaxyItems() {
+        _uiState.update { it.copy(galaxyVisibleLimit = it.galaxyVisibleLimit + 60) }
+    }
+
+    fun openGalaxyPreview(item: GalaxyItem) {
         _uiState.update {
             it.copy(
-                sandboxMode = mode,
-                inspectedElement = if (mode == SandboxMode.INTERACT) null else it.inspectedElement
+                activeGalaxyItem = item,
+                activeGalaxySnippet = null,
+                galaxySnippetLoading = true
             )
         }
-    }
-
-    fun onElementInspected(element: InspectedElement) {
-        _uiState.update { it.copy(inspectedElement = element) }
-    }
-
-    fun dismissElementInspector() {
-        _uiState.update { it.copy(inspectedElement = null) }
-    }
-
-    fun applyElementPatch(instruction: String) {
-        val state = _uiState.value
-        val target = state.inspectedElement ?: return
-        val activeVer = state.activeVersion ?: return
-        val cleanInstruction = instruction.trim()
-        if (cleanInstruction.isEmpty() || state.isPatching) return
-
         viewModelScope.launch {
-            _uiState.update { it.copy(isPatching = true, statusBanner = null) }
-
-            val useApi = state.engineMode == EngineMode.GEMINI_API && state.apiKey.isNotBlank()
-            val patch = if (useApi) {
-                geminiClient.patchElement(
-                    apiKey = state.apiKey,
-                    modelId = state.selectedModel.modelId,
-                    element = target,
-                    userInstruction = cleanInstruction,
-                    activeStyle = state.primaryDesign
-                ).getOrElse {
-                    ProceduralMockupEngine.patchElementOffline(target, cleanInstruction)
+            val res = galaxyRepo.fetchSnippet(item)
+            res.fold(
+                onSuccess = { snippet ->
+                    _uiState.update {
+                        it.copy(activeGalaxySnippet = snippet, galaxySnippetLoading = false)
+                    }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            galaxySnippetLoading = false,
+                            statusToast = "Could not load snippet: ${err.message?.take(48)}"
+                        )
+                    }
                 }
-            } else {
-                ProceduralMockupEngine.patchElementOffline(target, cleanInstruction)
-            }
-
-            val overrideRecord = ElementOverride(
-                morphicId = target.morphicId,
-                elementType = target.morphicType,
-                elementLabel = target.morphicLabel,
-                instruction = cleanInstruction,
-                promptDelta = patch.promptDelta
             )
+        }
+    }
 
-            val updatedOverrides = activeVer.overrides.filterNot { it.morphicId == target.morphicId } + overrideRecord
-            val updatedPrompt = if (activeVer.generatedBy == "Offline Engine") {
-                ProceduralMockupEngine.compileMasterPrompt(
-                    userPrompt = state.appPrompt,
-                    primaryStyle = state.primaryDesign,
-                    secondaryStyle = state.secondaryDesign,
-                    selectedAnimations = DesignCatalog.findAnimations(state.selectedAnimationIds),
-                    overrides = updatedOverrides
-                )
-            } else {
-                appendOverrideToMasterPrompt(activeVer.masterPrompt, overrideRecord)
-            }
+    fun closeGalaxyPreview() {
+        _uiState.update { it.copy(activeGalaxyItem = null, activeGalaxySnippet = null) }
+    }
 
-            val updatedVersion = activeVer.copy(
-                masterPrompt = updatedPrompt,
-                overrides = updatedOverrides
+    fun toggleGalaxyDarkStage() {
+        _uiState.update { it.copy(galaxyDarkStage = !it.galaxyDarkStage) }
+    }
+
+    fun selectMotionDomain(domain: MotionDomain?) {
+        _uiState.update { it.copy(activeMotionDomain = domain) }
+    }
+
+    fun openMotionLabEntry(entry: MotionLabEntry?) {
+        _uiState.update { it.copy(activeMotionLabEntry = entry) }
+    }
+
+    fun switchMotionPortal(portal: MotionWebPortal) {
+        val q = _uiState.value.motionPortalQuery
+        val url = DesignEncyclopedia.buildMotionPortalUrl(portal, q)
+        _uiState.update {
+            it.copy(
+                activeMotionPortal = portal,
+                motionPortalUrl = url,
+                motionPortalLoadToken = System.currentTimeMillis()
             )
+        }
+    }
 
-            _uiState.update { cur ->
-                val list = cur.versions.toMutableList()
-                if (cur.activeVersionIndex in list.indices) {
-                    list[cur.activeVersionIndex] = updatedVersion
-                }
-                cur.copy(
-                    versions = list,
-                    pendingPatch = PatchCommand(
-                        patchId = System.currentTimeMillis(),
-                        morphicId = target.morphicId,
-                        patchedHtml = patch.patchedElementHtml,
-                        updatedCss = patch.updatedCss,
-                        updatedJs = patch.updatedJs
-                    ),
-                    inspectedElement = null,
-                    isPatching = false,
-                    statusBanner = "Patched [${target.morphicType.uppercase()}] ${target.morphicLabel}"
+    fun updateMotionPortalQuery(q: String) {
+        _uiState.update { it.copy(motionPortalQuery = q) }
+    }
+
+    fun submitMotionPortalSearch() {
+        val s = _uiState.value
+        val url = DesignEncyclopedia.buildMotionPortalUrl(s.activeMotionPortal, s.motionPortalQuery)
+        _uiState.update {
+            it.copy(
+                motionPortalUrl = url,
+                motionPortalLoadToken = System.currentTimeMillis()
+            )
+        }
+    }
+
+    // --- DESIGN DECONSTRUCTOR (LIVE CAPTURE & GALLERY IMPORT) ---
+    fun analyzeCapturedBitmap(bitmap: Bitmap, sourceLabel: String, sourceUrl: String) {
+        if (_uiState.value.isAnalyzingScreen) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAnalyzingScreen = true, statusToast = "Scanning pixels & design specs...") }
+            val s = _uiState.value
+            val dossier = deconstructor.analyzeDesignBitmap(
+                bitmap = bitmap,
+                sourceLabel = sourceLabel,
+                sourceUrl = sourceUrl,
+                apiKey = s.apiKey,
+                modelId = s.selectedModel.modelId
+            )
+            val updatedDossiers = listOf(dossier) + s.savedDossiers
+            storage.saveDossiers(updatedDossiers)
+            _uiState.update {
+                it.copy(
+                    isAnalyzingScreen = false,
+                    activeDossier = dossier,
+                    savedDossiers = updatedDossiers,
+                    statusToast = "Spec Dossier extracted & saved"
                 )
             }
         }
     }
 
-    fun consumePendingPatch() {
-        _uiState.update { it.copy(pendingPatch = null) }
-    }
-
-    fun clearStatusBanner() {
-        _uiState.update { it.copy(statusBanner = null) }
-    }
-
-    private fun appendOverrideToMasterPrompt(basePrompt: String, override: ElementOverride): String {
-        val header = "## CUSTOM ELEMENT-LEVEL OVERRIDES"
-        val entry = "- **[${override.elementType.uppercase()}] \"${override.elementLabel}\"** (`#${override.morphicId}`): ${override.instruction} -> *${override.promptDelta}*"
-        return if (basePrompt.contains(header)) {
-            "$basePrompt\n$entry"
-        } else {
-            "$basePrompt\n\n$header\n$entry"
+    fun analyzeImageUri(uri: Uri) {
+        viewModelScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching {
+                    getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream)
+                    }
+                }.getOrNull()
+            }
+            if (bitmap == null) {
+                postToast("Unable to decode image")
+                return@launch
+            }
+            _uiState.update { it.copy(activeTab = MainTab.VAULT) }
+            analyzeCapturedBitmap(bitmap, "Imported Screenshot", "")
         }
+    }
+
+    fun openDossier(dossier: DesignDossier?) {
+        _uiState.update { it.copy(activeDossier = dossier) }
+    }
+
+    fun deleteDossier(id: String) {
+        val updated = _uiState.value.savedDossiers.filterNot { it.id == id }
+        storage.saveDossiers(updated)
+        _uiState.update { it.copy(savedDossiers = updated) }
+    }
+
+    // --- ENGINE SETTINGS ---
+    fun saveSettings(apiKey: String, model: GeminiModelOption) {
+        val clean = apiKey.trim()
+        storage.saveApiKey(clean)
+        storage.saveSelectedModel(model)
+        _uiState.update {
+            it.copy(
+                apiKey = clean,
+                selectedModel = model,
+                statusToast = if (clean.isNotBlank()) "Vision Engine armed: ${model.modelId}" else "Local Pixel Engine active"
+            )
+        }
+    }
+
+    fun postToast(msg: String) {
+        _uiState.update { it.copy(statusToast = msg) }
+    }
+
+    fun clearToast() {
+        _uiState.update { it.copy(statusToast = null) }
     }
 }

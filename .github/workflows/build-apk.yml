@@ -1,4 +1,4 @@
-name: Build Morphic Android APK
+name: Build Morphic v2 Android APK
 
 on:
   push:
@@ -35,10 +35,9 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Upload Morphic Debug APK
+      - name: Upload Morphic v2 Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Morphic-debug-apk
+          name: Morphic-v2-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
-          

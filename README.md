@@ -1,13 +1,12 @@
-# Morphic — Interactive UI/UX & Motion Architect (Android)
+# Morphic v2 — Mechanical UI/UX & Motion Encyclopedia (Android)
 
-Native Kotlin + Jetpack Compose (Material 3) Android studio for generating live interactive mobile UI mockups, inspecting and hot-patching individual DOM elements in real time, and compiling production-ready AI engineering prompts.
+Native Kotlin + Jetpack Compose Android archive & spec inspector with a modern mechanical/industrial minimalist aesthetic.
 
-## Features
-- **16 UI/UX Design Presets** with live Compose Canvas mini-previews and optional secondary style blending.
-- **30 Motion & Micro-Interaction Presets** across 7 functional categories with Auto-Match.
-- **Live 60/120fps Hardware-Accelerated WebView Sandbox** with `INTERACT` and `INSPECT & EDIT` tap-to-patch modes, demo overlay triggers (`Dialog`, `Toast`, `Loading`, `Replay Open`), and variant history (`v1`, `v2`, `v3`).
-- **Gemini REST API (`gemini-4-neon` default)** with AES-256 `EncryptedSharedPreferences` key storage + resilient **Offline Procedural Engine** fallback.
-- **Master AI Prompt Compiler** with one-tap `COPY PROMPT` and `EXPORT .MD` share sheet.
-
-## GitHub Actions APK Build
-Pushing to `main` automatically triggers `.github/workflows/build-apk.yml` and publishes `Morphic-debug-apk` (`app/build/outputs/apk/debug/app-debug.apk`) under the repository **Actions** tab.
+## Core Modules
+1. **01 // INDEX:** Searchable directory of 18 real app verticals (Food Tracker, Habit Tracker, Fintech, Fitness, AI Chat, SaaS, Desktop OS, etc.) + 16 full UI/UX Design Systems with miniature wireframe previews, typography specs, hex tokens, and screen-by-screen architecture notes.
+2. **02 // EXPLORE:** Endless multi-source live design explorer spanning Dribbble, Behance, Figma Community, Lazyweb (281K+ screens), Screenlane, Pinterest, and Awwwards—paired with one-tap **`SCAN SPECS`** live viewport capture.
+3. **03 // MOTION:** Three-tier massive animation library:
+   - **GALAXY 3.8K+:** Live GitHub Trees API indexer for `uiverse-io/galaxy` (3,800+ MIT interactive HTML/CSS components across 11 categories) with live 120fps preview stages, parsed `@keyframes`/timings/curves, and full code copy.
+   - **MOTION LAB:** Cross-platform interactive physics encyclopedia (Mobile, PC/Desktop, Web) covering text boxes, dialog open/close, screen transitions, switches, desktop hover/windows, scroll trays, and loaders.
+   - **ENDLESS WEB:** Direct live search portals into LottieFiles (600K+ animations), Uiverse.io live feed, CodePen, 60fps.design, and Animista.
+4. **04 // INSPECT:** On-device pixel hex color quantizer + Gemini Vision AI Design Deconstructor (supports live browser capture, gallery import, and Android Share Sheet) + persistent Dossier & Bookmark Vault.
