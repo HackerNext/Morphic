@@ -4,8 +4,8 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -16,8 +16,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,10 +24,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,13 +41,10 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -63,128 +61,227 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.morphic.studio.data.catalog.MotionLabCatalog
+import com.morphic.studio.data.catalog.NativeMotionCatalog
 import com.morphic.studio.data.model.GalaxyItem
 import com.morphic.studio.data.model.GalaxyLoadedSnippet
-import com.morphic.studio.data.model.MotionDomain
-import com.morphic.studio.data.model.MotionLabEntry
-import com.morphic.studio.data.model.MotionSubTab
+import com.morphic.studio.data.model.MotionCategory
+import com.morphic.studio.data.model.MotionTab
 import com.morphic.studio.data.model.MotionWebPortal
+import com.morphic.studio.data.model.NativeMotionSpec
 import com.morphic.studio.data.network.UiverseGalaxyRepository
-import com.morphic.studio.ui.MorphicV2State
-import com.morphic.studio.ui.components.MechanicalSearchBar
-import com.morphic.studio.ui.components.mechanicalClick
-import com.morphic.studio.ui.theme.JetBrainsMonoFamily
-import com.morphic.studio.ui.theme.MechColors
+import com.morphic.studio.ui.MorphicV3State
+import com.morphic.studio.ui.components.CleanSearchField
+import com.morphic.studio.ui.components.tactileClick
+import com.morphic.studio.ui.theme.MonoFont
+import com.morphic.studio.ui.theme.StudioColors
 
 @Composable
 fun MotionScreen(
-    uiState: MorphicV2State,
+    uiState: MorphicV3State,
     galaxyRepo: UiverseGalaxyRepository,
-    onSelectSubTab: (MotionSubTab) -> Unit,
+    onSelectSubTab: (MotionTab) -> Unit,
+    onSelectCategory: (MotionCategory) -> Unit,
+    onOpenNativeMotion: (NativeMotionSpec?) -> Unit,
     onSyncGalaxy: (Boolean) -> Unit,
     onSelectGalaxyCategory: (String) -> Unit,
     onGalaxySearchChange: (String) -> Unit,
     onLoadMoreGalaxy: () -> Unit,
     onOpenGalaxyItem: (GalaxyItem) -> Unit,
     onCloseGalaxyPreview: () -> Unit,
-    onToggleGalaxyDarkStage: () -> Unit,
-    onSelectMotionDomain: (MotionDomain?) -> Unit,
-    onOpenMotionLabEntry: (MotionLabEntry?) -> Unit,
-    onSwitchMotionPortal: (MotionWebPortal) -> Unit,
-    onMotionPortalQueryChange: (String) -> Unit,
-    onSubmitMotionPortalSearch: () -> Unit,
-    onPostToast: (String) -> Unit
+    onToggleGalaxyDark: () -> Unit,
+    onSwitchWebPortal: (MotionWebPortal) -> Unit,
+    onWebQueryChange: (String) -> Unit,
+    onSubmitWebSearch: () -> Unit,
+    onToast: (String) -> Unit
 ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Clean Segmented Switcher
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(StudioColors.Surface)
+                    .border(1.dp, StudioColors.Border, RoundedCornerShape(10.dp))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                MotionTab.entries.forEach { tab ->
+                    val active = uiState.motionTab == tab
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(if (active) StudioColors.InkWhite else Color.Transparent)
+                            .tactileClick { onSelectSubTab(tab) }
+                            .padding(vertical = 7.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (active) StudioColors.InkDark else StudioColors.TextSecondary
+                        )
+                    }
+                }
+            }
+
+            when (uiState.motionTab) {
+                MotionTab.INTERACTIVE -> InteractiveMotionGridPane(
+                    selectedCategory = uiState.selectedMotionCategory,
+                    onSelectCategory = onSelectCategory,
+                    onOpenItem = onOpenNativeMotion
+                )
+                MotionTab.GALAXY -> GalaxyListPane(
+                    uiState = uiState,
+                    onSync = onSyncGalaxy,
+                    onSelectCategory = onSelectGalaxyCategory,
+                    onSearchChange = onGalaxySearchChange,
+                    onLoadMore = onLoadMoreGalaxy,
+                    onOpenItem = onOpenGalaxyItem
+                )
+                MotionTab.WEB -> MotionWebPane(
+                    uiState = uiState,
+                    onSwitchPortal = onSwitchWebPortal,
+                    onQueryChange = onWebQueryChange,
+                    onSubmitSearch = onSubmitWebSearch
+                )
+            }
+        }
+
+        // In-Activity Full-Stage Overlay for Native Motion (Zero ModalBottomSheet Bugs)
+        val activeNative = uiState.activeNativeMotion
+        if (activeNative != null) {
+            NativeMotionInspectorOverlay(
+                spec = activeNative,
+                onCopied = { onToast("CSS copied") },
+                onClose = { onOpenNativeMotion(null) }
+            )
+        }
+
+        // In-Activity Full-Stage Overlay for Uiverse Galaxy WebView (Zero Black Boxes!)
+        val activeGalaxy = uiState.activeGalaxyItem
+        if (activeGalaxy != null) {
+            GalaxyFullStageOverlay(
+                item = activeGalaxy,
+                snippet = uiState.activeGalaxySnippet,
+                isLoading = uiState.galaxySnippetLoading,
+                darkStage = uiState.galaxyDarkStage,
+                galaxyRepo = galaxyRepo,
+                onToggleDark = onToggleGalaxyDark,
+                onCopied = { onToast("HTML/CSS copied") },
+                onClose = onCloseGalaxyPreview
+            )
+        }
+    }
+}
+
+@Composable
+private fun InteractiveMotionGridPane(
+    selectedCategory: MotionCategory,
+    onSelectCategory: (MotionCategory) -> Unit,
+    onOpenItem: (NativeMotionSpec) -> Unit
+) {
+    val list = remember(selectedCategory) {
+        if (selectedCategory == MotionCategory.ALL) NativeMotionCatalog.items
+        else NativeMotionCatalog.items.filter { it.category == selectedCategory }
+    }
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Mechanical 3-Slot Sub-Tab Rail
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(MechColors.Chassis)
-                .border(1.dp, MechColors.Hairline, RoundedCornerShape(8.dp))
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            MotionSubTab.entries.forEach { sub ->
-                val active = uiState.motionSubTab == sub
+            MotionCategory.entries.forEach { cat ->
+                val active = selectedCategory == cat
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (active) MechColors.SignalOrange else Color.Transparent)
-                        .mechanicalClick { onSelectSubTab(sub) }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
+                        .clip(CircleShape)
+                        .background(if (active) StudioColors.Elevated else Color.Transparent)
+                        .border(
+                            1.dp,
+                            if (active) StudioColors.BorderActive else StudioColors.Border,
+                            CircleShape
+                        )
+                        .tactileClick { onSelectCategory(cat) }
+                        .padding(horizontal = 11.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = sub.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (active) Color(0xFF0A0B0D) else MechColors.TextSecondary,
-                        maxLines = 1
+                        text = cat.label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (active) StudioColors.TextPrimary else StudioColors.TextMuted
                     )
                 }
             }
         }
 
-        when (uiState.motionSubTab) {
-            MotionSubTab.GALAXY -> GalaxyLibraryPane(
-                uiState = uiState,
-                onSync = onSyncGalaxy,
-                onSelectCategory = onSelectGalaxyCategory,
-                onSearchChange = onGalaxySearchChange,
-                onLoadMore = onLoadMoreGalaxy,
-                onOpenItem = onOpenGalaxyItem
-            )
-            MotionSubTab.MOTION_LAB -> MotionLabPane(
-                uiState = uiState,
-                onSelectDomain = onSelectMotionDomain,
-                onOpenEntry = onOpenMotionLabEntry
-            )
-            MotionSubTab.WEB_PORTALS -> MotionWebPortalPane(
-                uiState = uiState,
-                onSwitchPortal = onSwitchMotionPortal,
-                onQueryChange = onMotionPortalQueryChange,
-                onSubmitSearch = onSubmitMotionPortalSearch
-            )
+        // Clean Visual 2-Column Live Moving Animation Grid (Zero Text Bloat!)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(list, key = { it.id }) { spec ->
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(StudioColors.Surface)
+                        .border(1.dp, StudioColors.Border, RoundedCornerShape(12.dp))
+                        .tactileClick { onOpenItem(spec) }
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NativeMotionStage(
+                        motionId = spec.id,
+                        interactive = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(108.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = spec.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = StudioColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "${spec.durationMs}ms",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StudioColors.TextMuted
+                        )
+                    }
+                }
+            }
         }
-    }
-
-    // Live Galaxy Component Preview & Inspector Sheet
-    val activeGalaxy = uiState.activeGalaxyItem
-    if (activeGalaxy != null) {
-        GalaxyPreviewSheet(
-            item = activeGalaxy,
-            snippet = uiState.activeGalaxySnippet,
-            isLoading = uiState.galaxySnippetLoading,
-            darkStage = uiState.galaxyDarkStage,
-            galaxyRepo = galaxyRepo,
-            onToggleStage = onToggleGalaxyDarkStage,
-            onCopyCode = { code -> onPostToast("Copied ${code.length} chars of HTML/CSS") },
-            onDismiss = onCloseGalaxyPreview
-        )
-    }
-
-    // Cross-Platform Motion Lab Interactive Demo Sheet
-    val activeLab = uiState.activeMotionLabEntry
-    if (activeLab != null) {
-        MotionLabDemoSheet(
-            entry = activeLab,
-            onCopyCss = { onPostToast("Copied ${activeLab.name} CSS") },
-            onDismiss = { onOpenMotionLabEntry(null) }
-        )
     }
 }
 
 @Composable
-private fun GalaxyLibraryPane(
-    uiState: MorphicV2State,
+private fun GalaxyListPane(
+    uiState: MorphicV3State,
     onSync: (Boolean) -> Unit,
     onSelectCategory: (String) -> Unit,
     onSearchChange: (String) -> Unit,
@@ -194,12 +291,14 @@ private fun GalaxyLibraryPane(
     val filtered = remember(uiState.galaxyItems, uiState.galaxySelectedCategory, uiState.galaxySearchQuery) {
         uiState.filteredGalaxyItems
     }
-    val visibleItems = remember(filtered, uiState.galaxyVisibleLimit) {
+    val visible = remember(filtered, uiState.galaxyVisibleLimit) {
         filtered.take(uiState.galaxyVisibleLimit)
     }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -207,40 +306,30 @@ private fun GalaxyLibraryPane(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            MechanicalSearchBar(
+            CleanSearchField(
                 value = uiState.galaxySearchQuery,
                 onValueChange = onSearchChange,
-                placeholder = "Search ${uiState.galaxyItems.size} live CSS animations...",
-                onSubmit = {},
+                placeholder = "Search ${uiState.galaxyItems.size} open-source animations...",
+                onSearch = {},
                 modifier = Modifier.weight(1f)
             )
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MechColors.Chassis)
-                    .border(1.dp, MechColors.HairlineBright, RoundedCornerShape(8.dp))
-                    .mechanicalClick(enabled = !uiState.galaxyLoading) { onSync(true) },
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(StudioColors.Surface)
+                    .border(1.dp, StudioColors.Border, RoundedCornerShape(10.dp))
+                    .tactileClick(enabled = !uiState.galaxyLoading) { onSync(true) },
                 contentAlignment = Alignment.Center
             ) {
                 if (uiState.galaxyLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MechColors.SignalOrange
-                    )
+                    CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp, color = StudioColors.InkWhite)
                 } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Refresh Index",
-                        tint = MechColors.PhosphorMint,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Icon(Icons.Rounded.Refresh, "Sync", tint = StudioColors.TextSecondary, modifier = Modifier.size(17.dp))
                 }
             }
         }
 
-        // Category Counts Strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -249,319 +338,102 @@ private fun GalaxyLibraryPane(
         ) {
             uiState.galaxyCategories.forEach { (cat, count) ->
                 val active = uiState.galaxySelectedCategory == cat
-                Row(
+                Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (active) MechColors.PhosphorMint else MechColors.Chassis)
-                        .border(
-                            1.dp,
-                            if (active) MechColors.PhosphorMint else MechColors.Hairline,
-                            RoundedCornerShape(6.dp)
-                        )
-                        .mechanicalClick { onSelectCategory(cat) }
-                        .padding(horizontal = 9.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(CircleShape)
+                        .background(if (active) StudioColors.InkWhite else StudioColors.Surface)
+                        .border(1.dp, if (active) StudioColors.InkWhite else StudioColors.Border, CircleShape)
+                        .tactileClick { onSelectCategory(cat) }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = cat.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (active) Color(0xFF041A12) else MechColors.TextPrimary
-                    )
-                    Text(
-                        text = "$count",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (active) Color(0xFF041A12).copy(alpha = 0.72f) else MechColors.TextMuted
+                        text = "$cat · $count",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (active) StudioColors.InkDark else StudioColors.TextSecondary
                     )
                 }
             }
         }
 
         if (uiState.galaxyLoading && uiState.galaxyItems.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CircularProgressIndicator(color = MechColors.SignalOrange)
-                    Text(
-                        text = "INDEXING UIVERSE GALAXY (3,800+ ELEMENTS)...",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MechColors.TextSecondary
-                    )
-                }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = StudioColors.InkWhite)
             }
         } else if (uiState.galaxyError != null && uiState.galaxyItems.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(StudioColors.InkWhite)
+                        .tactileClick { onSync(true) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
-                    Text(
-                        text = uiState.galaxyError,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MechColors.DangerRed
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(MechColors.SignalOrange)
-                            .mechanicalClick { onSync(true) }
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
-                    ) {
-                        Text("RETRY GITHUB SYNC", style = MaterialTheme.typography.labelMedium, color = Color(0xFF0A0B0D))
-                    }
+                    Text("Retry Sync", style = MaterialTheme.typography.labelLarge, color = StudioColors.InkDark)
                 }
             }
         } else {
-            Text(
-                text = "SHOWING ${visibleItems.size} OF ${filtered.size} LIVE MIT INTERACTIVE ELEMENTS",
-                style = MaterialTheme.typography.labelSmall,
-                color = MechColors.TextMuted
-            )
-
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                items(visibleItems, key = { it.path }) { item ->
+                items(visible, key = { it.path }) { item ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MechColors.Chassis)
-                            .border(1.dp, MechColors.Hairline, RoundedCornerShape(8.dp))
-                            .mechanicalClick { onOpenItem(item) }
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(StudioColors.Surface)
+                            .border(1.dp, StudioColors.Border, RoundedCornerShape(11.dp))
+                            .tactileClick { onOpenItem(item) }
+                            .padding(horizontal = 13.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(MechColors.Plate)
-                                        .border(1.dp, MechColors.HairlineBright, RoundedCornerShape(4.dp))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = item.category.uppercase(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MechColors.SignalOrange
-                                    )
-                                }
-                                Text(
-                                    text = "@${item.author}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MechColors.TextMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = item.displayTitle,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MechColors.TextPrimary,
+                                color = StudioColors.TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MechColors.Plate)
-                                .border(1.dp, MechColors.HairlineBright, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 9.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = null,
-                                tint = MechColors.PhosphorMint,
-                                modifier = Modifier.size(14.dp)
-                            )
                             Text(
-                                text = "LIVE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MechColors.TextPrimary
+                                text = "${item.category} · @${item.author}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = StudioColors.TextMuted,
+                                maxLines = 1
                             )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(StudioColors.Elevated),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.PlayArrow, null, tint = StudioColors.InkWhite, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
-
-                if (visibleItems.size < filtered.size) {
-                    item(key = "load_more_btn") {
+                if (visible.size < filtered.size) {
+                    item(key = "more") {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MechColors.Plate)
-                                .border(1.dp, MechColors.SignalOrange.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                                .mechanicalClick { onLoadMore() }
-                                .padding(vertical = 12.dp),
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(StudioColors.Elevated)
+                                .border(1.dp, StudioColors.BorderActive, RoundedCornerShape(10.dp))
+                                .tactileClick { onLoadMore() }
+                                .padding(vertical = 11.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "LOAD NEXT 60 (${filtered.size - visibleItems.size} REMAINING)",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MechColors.SignalOrange
+                                text = "Load more (${filtered.size - visible.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = StudioColors.TextPrimary
                             )
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MotionLabPane(
-    uiState: MorphicV2State,
-    onSelectDomain: (MotionDomain?) -> Unit,
-    onOpenEntry: (MotionLabEntry) -> Unit
-) {
-    val entries = remember(uiState.activeMotionDomain) {
-        MotionLabCatalog.byDomain(uiState.activeMotionDomain)
-    }
-
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // Domain Filter Rail (Text Boxes, Dialogs, Screens, Buttons, PC Hover/Windows, Lists, Loaders)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            val allActive = uiState.activeMotionDomain == null
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (allActive) MechColors.PhosphorMint else MechColors.Chassis)
-                    .border(
-                        1.dp,
-                        if (allActive) MechColors.PhosphorMint else MechColors.Hairline,
-                        RoundedCornerShape(6.dp)
-                    )
-                    .mechanicalClick { onSelectDomain(null) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "ALL (${MotionLabCatalog.entries.size})",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (allActive) Color(0xFF041A12) else MechColors.TextPrimary
-                )
-            }
-
-            MotionDomain.entries.forEach { domain ->
-                val active = uiState.activeMotionDomain == domain
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (active) MechColors.PhosphorMint else MechColors.Chassis)
-                        .border(
-                            1.dp,
-                            if (active) MechColors.PhosphorMint else MechColors.Hairline,
-                            RoundedCornerShape(6.dp)
-                        )
-                        .mechanicalClick { onSelectDomain(domain) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = "${domain.code} ${domain.label.uppercase()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (active) Color(0xFF041A12) else MechColors.TextPrimary
-                    )
-                }
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 16.dp)
-        ) {
-            items(entries, key = { it.id }) { entry ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(MechColors.Chassis)
-                        .border(1.dp, MechColors.Hairline, RoundedCornerShape(9.dp))
-                        .mechanicalClick { onOpenEntry(entry) }
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = entry.code,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MechColors.SignalOrange
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(MechColors.Plate)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = entry.platform.badge,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MechColors.CyanSpec
-                                )
-                            }
-                            Text(
-                                text = "${entry.durationMs}ms",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MechColors.PhosphorMint
-                            )
-                        }
-                        Text(
-                            text = "TEST LIVE ▶",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MechColors.SignalOrange
-                        )
-                    }
-
-                    Text(
-                        text = entry.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MechColors.TextPrimary
-                    )
-                    Text(
-                        text = entry.technicalDetails,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MechColors.TextSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "CURVE: ${entry.curveSpec}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MechColors.TextMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }
@@ -570,15 +442,15 @@ private fun MotionLabPane(
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun MotionWebPortalPane(
-    uiState: MorphicV2State,
+private fun MotionWebPane(
+    uiState: MorphicV3State,
     onSwitchPortal: (MotionWebPortal) -> Unit,
     onQueryChange: (String) -> Unit,
     onSubmitSearch: () -> Unit
 ) {
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var lastToken by remember { mutableStateOf(-1L) }
-    var progress by remember { mutableIntStateOf(100) }
+    var progress by remember { mutableIntStateOf(0) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -591,44 +463,35 @@ private fun MotionWebPortalPane(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        MechanicalSearchBar(
-            value = uiState.motionPortalQuery,
+        CleanSearchField(
+            value = uiState.motionWebQuery,
             onValueChange = onQueryChange,
-            placeholder = "Search 600K+ Lottie, CodePen, Uiverse animations...",
-            onSubmit = onSubmitSearch
+            placeholder = "Search 600K+ Lottie, CodePen, Uiverse...",
+            onSearch = onSubmitSearch,
+            modifier = Modifier.padding(horizontal = 14.dp)
         )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             MotionWebPortal.entries.forEach { portal ->
                 val active = uiState.activeMotionPortal == portal
-                Row(
+                Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (active) MechColors.PhosphorMint else MechColors.Chassis)
-                        .border(
-                            1.dp,
-                            if (active) MechColors.PhosphorMint else MechColors.Hairline,
-                            RoundedCornerShape(6.dp)
-                        )
-                        .mechanicalClick { onSwitchPortal(portal) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(CircleShape)
+                        .background(if (active) StudioColors.InkWhite else StudioColors.Surface)
+                        .border(1.dp, if (active) StudioColors.InkWhite else StudioColors.Border, CircleShape)
+                        .tactileClick { onSwitchPortal(portal) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = portal.title,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (active) Color(0xFF041A12) else MechColors.TextPrimary
-                    )
-                    Text(
-                        text = portal.scaleBadge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (active) Color(0xFF041A12).copy(alpha = 0.7f) else MechColors.TextMuted
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (active) StudioColors.InkDark else StudioColors.TextSecondary
                     )
                 }
             }
@@ -638,9 +501,10 @@ private fun MotionWebPortalPane(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MechColors.RecessedWell)
-                .border(1.dp, MechColors.HairlineBright, RoundedCornerShape(10.dp))
+                .padding(horizontal = 8.dp)
+                .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+                .background(StudioColors.Surface)
+                .border(1.dp, StudioColors.Border, RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
         ) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -650,7 +514,9 @@ private fun MotionWebPortalPane(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
                         )
-                        setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                        val cm = CookieManager.getInstance()
+                        cm.setAcceptCookie(true)
+                        cm.setAcceptThirdPartyCookies(this, true)
                         settings.apply {
                             javaScriptEnabled = true
                             domStorageEnabled = true
@@ -659,403 +525,312 @@ private fun MotionWebPortalPane(
                             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                         }
                         webChromeClient = object : WebChromeClient() {
-                            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                progress = newProgress
-                            }
+                            override fun onProgressChanged(view: WebView?, newProgress: Int) { progress = newProgress }
                         }
                         webViewClient = WebViewClient()
-                        lastToken = uiState.motionPortalLoadToken
-                        loadUrl(uiState.motionPortalUrl)
+                        lastToken = uiState.motionWebToken
+                        loadUrl(uiState.motionWebUrl)
                         webViewRef = this
                     }
                 },
                 update = { wv ->
                     webViewRef = wv
-                    if (lastToken != uiState.motionPortalLoadToken) {
-                        lastToken = uiState.motionPortalLoadToken
-                        wv.loadUrl(uiState.motionPortalUrl)
+                    if (lastToken != uiState.motionWebToken) {
+                        lastToken = uiState.motionWebToken
+                        wv.loadUrl(uiState.motionWebUrl)
                     }
                 }
             )
-
-            if (progress in 1..98) {
+            if (progress in 1..96) {
                 LinearProgressIndicator(
                     progress = { progress / 100f },
-                    color = MechColors.PhosphorMint,
-                    trackColor = Color.Transparent,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.5.dp)
-                        .align(Alignment.TopCenter)
+                    color = StudioColors.IceAccent,
+                    trackColor = StudioColors.Surface,
+                    modifier = Modifier.fillMaxWidth().height(2.5.dp).align(Alignment.TopCenter)
                 )
             }
         }
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun GalaxyPreviewSheet(
+private fun NativeMotionInspectorOverlay(
+    spec: NativeMotionSpec,
+    onCopied: () -> Unit,
+    onClose: () -> Unit
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(StudioColors.Canvas)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(spec.name, style = MaterialTheme.typography.headlineSmall, color = StudioColors.TextPrimary)
+                Text("${spec.platform} · ${spec.category.label}", style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+            }
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(StudioColors.Surface)
+                    .border(1.dp, StudioColors.Border, CircleShape)
+                    .tactileClick { onClose() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Close, "Close", tint = StudioColors.TextPrimary, modifier = Modifier.size(17.dp))
+            }
+        }
+
+        // Large Interactive Native Stage (Tap anywhere to cycle state!)
+        NativeMotionStage(
+            motionId = spec.id,
+            interactive = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(250.dp)
+        )
+
+        // Compact Spec Row (No Essays)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SpecChip("Duration", "${spec.durationMs}ms", Modifier.weight(1f))
+            SpecChip("Trigger", spec.trigger, Modifier.weight(1f))
+            SpecChip("Platform", spec.platform, Modifier.weight(1f))
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(StudioColors.Surface)
+                .border(1.dp, StudioColors.Border, RoundedCornerShape(10.dp))
+                .padding(12.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Easing · ${spec.easing}", style = MaterialTheme.typography.labelSmall, color = StudioColors.IceAccent)
+                Text(
+                    text = spec.cssCode,
+                    fontFamily = MonoFont,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = StudioColors.TextSecondary
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(11.dp))
+                .background(StudioColors.InkWhite)
+                .tactileClick {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText(spec.name, spec.cssCode))
+                    onCopied()
+                }
+                .padding(vertical = 13.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Icon(Icons.Rounded.ContentCopy, null, tint = StudioColors.InkDark, modifier = Modifier.size(15.dp))
+                Text("Copy CSS", style = MaterialTheme.typography.labelLarge, color = StudioColors.InkDark)
+            }
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun GalaxyFullStageOverlay(
     item: GalaxyItem,
     snippet: GalaxyLoadedSnippet?,
     isLoading: Boolean,
     darkStage: Boolean,
     galaxyRepo: UiverseGalaxyRepository,
-    onToggleStage: () -> Unit,
-    onCopyCode: (String) -> Unit,
-    onDismiss: () -> Unit
+    onToggleDark: () -> Unit,
+    onCopied: () -> Unit,
+    onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MechColors.Chassis,
-        contentColor = MechColors.TextPrimary,
-        scrimColor = Color.Black.copy(alpha = 0.72f)
+    DisposableEffect(item.path) {
+        onDispose {
+            webViewRef?.destroy()
+            webViewRef = null
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(StudioColors.Canvas)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${item.category.uppercase()} // @${item.author}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MechColors.SignalOrange
-                    )
-                    Text(
-                        text = item.displayTitle,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MechColors.TextPrimary
+            Column(modifier = Modifier.weight(1f)) {
+                Text(item.displayTitle, style = MaterialTheme.typography.headlineSmall, color = StudioColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${item.category} · @${item.author}", style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(StudioColors.Surface)
+                        .border(1.dp, StudioColors.Border, CircleShape)
+                        .tactileClick { onToggleDark() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (darkStage) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                        contentDescription = "Theme",
+                        tint = StudioColors.TextPrimary,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(MechColors.Plate)
-                            .border(1.dp, MechColors.Hairline, RoundedCornerShape(7.dp))
-                            .mechanicalClick { onToggleStage() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (darkStage) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = "Toggle Stage Theme",
-                            tint = MechColors.PhosphorMint,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(MechColors.Plate)
-                            .border(1.dp, MechColors.Hairline, RoundedCornerShape(7.dp))
-                            .mechanicalClick { onDismiss() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close",
-                            tint = MechColors.TextSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(StudioColors.Surface)
+                        .border(1.dp, StudioColors.Border, CircleShape)
+                        .tactileClick { onClose() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Close, "Close", tint = StudioColors.TextPrimary, modifier = Modifier.size(17.dp))
                 }
             }
+        }
 
-            // Live 120fps Interactive WebView Stage
+        // In-Activity Full-Height WebView Stage (Proper MATCH_PARENT + HTTPS Base URL)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(270.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (darkStage) StudioColors.Well else Color(0xFFF4F5F8))
+                .border(1.dp, StudioColors.BorderActive, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isLoading || snippet == null) {
+                CircularProgressIndicator(color = StudioColors.InkWhite)
+            } else {
+                val htmlDoc = remember(snippet.rawHtml, darkStage) {
+                    galaxyRepo.buildStageHtml(snippet.rawHtml, darkStage)
+                }
+                var loadedHash by remember { mutableIntStateOf(0) }
+
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                            val cm = CookieManager.getInstance()
+                            cm.setAcceptCookie(true)
+                            cm.setAcceptThirdPartyCookies(this, true)
+                            settings.apply {
+                                javaScriptEnabled = true
+                                domStorageEnabled = true
+                                useWideViewPort = true
+                                loadWithOverviewMode = true
+                                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            }
+                            webChromeClient = WebChromeClient()
+                            webViewClient = WebViewClient()
+                            loadedHash = htmlDoc.hashCode()
+                            loadDataWithBaseURL("https://cdn.tailwindcss.com/", htmlDoc, "text/html", "UTF-8", null)
+                            webViewRef = this
+                        }
+                    },
+                    update = { wv ->
+                        webViewRef = wv
+                        if (loadedHash != htmlDoc.hashCode()) {
+                            loadedHash = htmlDoc.hashCode()
+                            wv.loadDataWithBaseURL("https://cdn.tailwindcss.com/", htmlDoc, "text/html", "UTF-8", null)
+                        }
+                    }
+                )
+            }
+        }
+
+        if (snippet != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SpecChip("Timing", snippet.durations.firstOrNull() ?: "Interactive", Modifier.weight(1f))
+                SpecChip("Curve", snippet.curves.firstOrNull() ?: "ease", Modifier.weight(1f))
+                SpecChip("Keyframes", if (snippet.keyframes.isEmpty()) "CSS State" else snippet.keyframes.first(), Modifier.weight(1f))
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .height(150.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MechColors.RecessedWell)
-                    .border(1.dp, MechColors.HairlineBright, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
+                    .background(StudioColors.Surface)
+                    .border(1.dp, StudioColors.Border, RoundedCornerShape(10.dp))
+                    .padding(10.dp)
             ) {
-                if (isLoading || snippet == null) {
-                    CircularProgressIndicator(color = MechColors.SignalOrange)
-                } else {
-                    val htmlDoc = remember(snippet.rawHtml, darkStage) {
-                        galaxyRepo.buildLivePreviewDocument(snippet.rawHtml, darkStage)
-                    }
-                    var loadedHash by remember { mutableIntStateOf(0) }
-                    AndroidView(
-                        modifier = Modifier.fillMaxSize(),
-                        factory = { ctx ->
-                            WebView(ctx).apply {
-                                setLayerType(View.LAYER_TYPE_HARDWARE, null)
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true
-                                loadedHash = htmlDoc.hashCode()
-                                loadDataWithBaseURL("https://uiverse.local/", htmlDoc, "text/html", "UTF-8", null)
-                            }
-                        },
-                        update = { wv ->
-                            if (loadedHash != htmlDoc.hashCode()) {
-                                loadedHash = htmlDoc.hashCode()
-                                wv.loadDataWithBaseURL("https://uiverse.local/", htmlDoc, "text/html", "UTF-8", null)
-                            }
-                        }
-                    )
-                }
+                Text(
+                    text = snippet.rawHtml.take(2600),
+                    fontFamily = MonoFont,
+                    fontSize = 10.sp,
+                    lineHeight = 15.sp,
+                    color = StudioColors.TextSecondary,
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
             }
 
-            if (snippet != null) {
-                // Extracted Motion & CSS Telemetry
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MechColors.RecessedWell)
-                        .border(1.dp, MechColors.Hairline, RoundedCornerShape(8.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "MOTION TELEMETRY // PARSED FROM SOURCE",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MechColors.PhosphorMint
-                    )
-                    Text(
-                        text = "KEYFRAMES: ${snippet.detectedAnimations.ifEmpty { listOf("CSS Transition / Pseudo-state") }.joinToString(", ")}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MechColors.TextPrimary
-                    )
-                    Text(
-                        text = "TIMINGS: ${snippet.detectedDurations.ifEmpty { listOf("Standard interactive") }.joinToString(" • ")}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MechColors.CyanSpec
-                    )
-                    Text(
-                        text = "CURVES: ${snippet.detectedCurves.ifEmpty { listOf("ease") }.joinToString(" • ")}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MechColors.TextSecondary
-                    )
-                }
-
-                if (snippet.tags.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        snippet.tags.forEach { tg ->
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(MechColors.Plate)
-                                    .border(1.dp, MechColors.Hairline, RoundedCornerShape(5.dp))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Text(text = "#$tg", style = MaterialTheme.typography.labelSmall, color = MechColors.TextSecondary)
-                            }
-                        }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(StudioColors.InkWhite)
+                    .tactileClick {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText(item.displayTitle, snippet.rawHtml))
+                        onCopied()
                     }
-                }
-
-                // Code Preview Box
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MechColors.RecessedWell)
-                        .border(1.dp, MechColors.Hairline, RoundedCornerShape(8.dp))
-                        .padding(10.dp)
-                ) {
-                    Text(
-                        text = snippet.rawHtml.take(2800),
-                        fontFamily = JetBrainsMonoFamily,
-                        fontSize = 10.sp,
-                        lineHeight = 15.sp,
-                        color = MechColors.TextSecondary,
-                        modifier = Modifier.verticalScroll(rememberScrollState())
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MechColors.SignalOrange)
-                        .mechanicalClick {
-                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText(item.displayTitle, snippet.rawHtml))
-                            onCopyCode(snippet.rawHtml)
-                        }
-                        .padding(vertical = 13.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = null,
-                            tint = Color(0xFF0A0B0D),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "COPY FULL HTML / CSS CODE",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color(0xFF0A0B0D)
-                        )
-                    }
+                    .padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(Icons.Rounded.ContentCopy, null, tint = StudioColors.InkDark, modifier = Modifier.size(15.dp))
+                    Text("Copy HTML / CSS", style = MaterialTheme.typography.labelLarge, color = StudioColors.InkDark)
                 }
             }
         }
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MotionLabDemoSheet(
-    entry: MotionLabEntry,
-    onCopyCss: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MechColors.Chassis,
-        contentColor = MechColors.TextPrimary,
-        scrimColor = Color.Black.copy(alpha = 0.72f)
+private fun SpecChip(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(StudioColors.Surface)
+            .border(1.dp, StudioColors.Border, RoundedCornerShape(9.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${entry.code} // ${entry.domain.label.uppercase()} • ${entry.platform.badge}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MechColors.SignalOrange
-                    )
-                    Text(
-                        text = entry.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MechColors.TextPrimary
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(MechColors.Plate)
-                        .border(1.dp, MechColors.Hairline, RoundedCornerShape(7.dp))
-                        .mechanicalClick { onDismiss() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = MechColors.TextSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-
-            // Live Interactive Stage
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(235.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MechColors.RecessedWell)
-                    .border(1.dp, MechColors.HairlineBright, RoundedCornerShape(10.dp))
-            ) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { ctx ->
-                        WebView(ctx).apply {
-                            setLayerType(View.LAYER_TYPE_HARDWARE, null)
-                            settings.javaScriptEnabled = true
-                            loadDataWithBaseURL("https://motionlab.local/", entry.demoHtml, "text/html", "UTF-8", null)
-                        }
-                    }
-                )
-            }
-
-            // Full Physics & Spec Card
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MechColors.RecessedWell)
-                    .border(1.dp, MechColors.Hairline, RoundedCornerShape(8.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text("ANIMATION SPECIFICATION", style = MaterialTheme.typography.labelMedium, color = MechColors.PhosphorMint)
-                Text("DURATION: ${entry.durationMs}ms  |  TRIGGER: ${entry.triggerType}", style = MaterialTheme.typography.labelSmall, color = MechColors.CyanSpec)
-                Text("EASING: ${entry.curveSpec}", style = MaterialTheme.typography.labelSmall, color = MechColors.TextPrimary)
-                Text(entry.technicalDetails, style = MaterialTheme.typography.bodySmall, color = MechColors.TextSecondary)
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MechColors.RecessedWell)
-                    .border(1.dp, MechColors.Hairline, RoundedCornerShape(8.dp))
-                    .padding(10.dp)
-            ) {
-                Text(
-                    text = entry.cssCode,
-                    fontFamily = JetBrainsMonoFamily,
-                    fontSize = 10.5.sp,
-                    lineHeight = 16.sp,
-                    color = MechColors.TextPrimary
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MechColors.SignalOrange)
-                    .mechanicalClick {
-                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText(entry.name, entry.cssCode))
-                        onCopyCss()
-                    }
-                    .padding(vertical = 13.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "COPY CSS ANIMATION SPEC",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFF0A0B0D)
-                )
-            }
-        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = StudioColors.TextMuted)
+        Text(value, style = MaterialTheme.typography.labelMedium, color = StudioColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

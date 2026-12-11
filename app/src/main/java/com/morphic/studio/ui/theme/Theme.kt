@@ -13,21 +13,21 @@ import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import com.morphic.studio.R
 
-object MechColors {
-    val Canvas = Color(0xFF0A0B0D)         // Matte carbon black
-    val Chassis = Color(0xFF121418)        // Machined dark aluminum card
-    val Plate = Color(0xFF191C22)          // Raised interactive plate
-    val RecessedWell = Color(0xFF0D0F13)   // Recessed search / code well
-    val Hairline = Color(0xFF252A34)       // Razor-sharp 1dp divider
-    val HairlineBright = Color(0xFF363D4B) // Active frame border
-    val SignalOrange = Color(0xFFFF5500)   // Precision mechanical accent
-    val SignalAmber = Color(0xFFFFA52F)    // Secondary tactile highlight
-    val PhosphorMint = Color(0xFF00E5A0)   // Live telemetry / sync LED
-    val CyanSpec = Color(0xFF38BDF8)       // Technical spec tag accent
-    val DangerRed = Color(0xFFFF4D4F)
-    val TextPrimary = Color(0xFFEEF1F6)    // Crisp titanium off-white
-    val TextSecondary = Color(0xFF8C94A6)  // Steel secondary
-    val TextMuted = Color(0xFF565E6F)      // Coordinate & index dim
+object StudioColors {
+    val Canvas = Color(0xFF090A0D)        // Deep matte obsidian
+    val Surface = Color(0xFF111318)       // Anodized dark titanium
+    val Elevated = Color(0xFF191C24)      // Tactile raised pill/card
+    val Well = Color(0xFF0D0F14)          // Recessed search / code well
+    val Border = Color(0xFF212530)        // Subtle 1dp structural hairline
+    val BorderActive = Color(0xFF343B4C)  // Active focus hairline
+    val InkWhite = Color(0xFFF4F6FA)      // Primary crisp white / active fill
+    val InkDark = Color(0xFF090A0D)       // Text on white active fill
+    val TextPrimary = Color(0xFFEFF1F5)
+    val TextSecondary = Color(0xFF8B92A3)
+    val TextMuted = Color(0xFF5A6173)
+    val IceAccent = Color(0xFF7AA2F7)     // Calm glacial slate-blue highlight
+    val SageAccent = Color(0xFF4ADE80)    // Soft live indicator dot
+    val RoseError = Color(0xFFF87171)
 }
 
 private val fontProvider = GoogleFont.Provider(
@@ -36,108 +36,104 @@ private val fontProvider = GoogleFont.Provider(
     certificates = R.array.com_google_android_gms_fonts_certs
 )
 
-val SpaceGroteskFamily = FontFamily(
+val DisplayFont = FontFamily(
     Font(googleFont = GoogleFont("Space Grotesk"), fontProvider = fontProvider, weight = FontWeight.Medium),
     Font(googleFont = GoogleFont("Space Grotesk"), fontProvider = fontProvider, weight = FontWeight.SemiBold),
     Font(googleFont = GoogleFont("Space Grotesk"), fontProvider = fontProvider, weight = FontWeight.Bold)
 )
 
-val PlusJakartaFamily = FontFamily(
+val BodyFont = FontFamily(
     Font(googleFont = GoogleFont("Plus Jakarta Sans"), fontProvider = fontProvider, weight = FontWeight.Normal),
     Font(googleFont = GoogleFont("Plus Jakarta Sans"), fontProvider = fontProvider, weight = FontWeight.Medium),
     Font(googleFont = GoogleFont("Plus Jakarta Sans"), fontProvider = fontProvider, weight = FontWeight.SemiBold),
     Font(googleFont = GoogleFont("Plus Jakarta Sans"), fontProvider = fontProvider, weight = FontWeight.Bold)
 )
 
-val JetBrainsMonoFamily = FontFamily(
+val MonoFont = FontFamily(
     Font(googleFont = GoogleFont("JetBrains Mono"), fontProvider = fontProvider, weight = FontWeight.Normal),
-    Font(googleFont = GoogleFont("JetBrains Mono"), fontProvider = fontProvider, weight = FontWeight.Medium),
-    Font(googleFont = GoogleFont("JetBrains Mono"), fontProvider = fontProvider, weight = FontWeight.SemiBold)
+    Font(googleFont = GoogleFont("JetBrains Mono"), fontProvider = fontProvider, weight = FontWeight.Medium)
 )
 
-private val MorphicMechScheme = darkColorScheme(
-    primary = MechColors.SignalOrange,
-    onPrimary = Color(0xFF0A0B0D),
-    secondary = MechColors.PhosphorMint,
-    onSecondary = Color(0xFF041A12),
-    tertiary = MechColors.CyanSpec,
-    background = MechColors.Canvas,
-    onBackground = MechColors.TextPrimary,
-    surface = MechColors.Chassis,
-    onSurface = MechColors.TextPrimary,
-    surfaceVariant = MechColors.RecessedWell,
-    onSurfaceVariant = MechColors.TextSecondary,
-    outline = MechColors.Hairline,
-    error = MechColors.DangerRed
+private val StudioColorScheme = darkColorScheme(
+    primary = StudioColors.InkWhite,
+    onPrimary = StudioColors.InkDark,
+    secondary = StudioColors.IceAccent,
+    onSecondary = StudioColors.InkDark,
+    tertiary = StudioColors.SageAccent,
+    background = StudioColors.Canvas,
+    onBackground = StudioColors.TextPrimary,
+    surface = StudioColors.Surface,
+    onSurface = StudioColors.TextPrimary,
+    surfaceVariant = StudioColors.Well,
+    onSurfaceVariant = StudioColors.TextSecondary,
+    outline = StudioColors.Border,
+    error = StudioColors.RoseError
 )
 
-val MorphicTypography = Typography(
+val StudioTypography = Typography(
     headlineSmall = TextStyle(
-        fontFamily = SpaceGroteskFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 25.sp,
-        letterSpacing = (-0.5).sp
+        fontFamily = DisplayFont,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 19.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.4).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = SpaceGroteskFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = DisplayFont,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = (-0.2).sp
     ),
     titleSmall = TextStyle(
-        fontFamily = PlusJakartaFamily,
+        fontFamily = BodyFont,
         fontWeight = FontWeight.SemiBold,
         fontSize = 13.5.sp,
         lineHeight = 18.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = PlusJakartaFamily,
+        fontFamily = BodyFont,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = PlusJakartaFamily,
+        fontFamily = BodyFont,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.5.sp,
+        fontSize = 13.sp,
         lineHeight = 18.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = PlusJakartaFamily,
+        fontFamily = BodyFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 15.sp
+        fontSize = 11.5.sp,
+        lineHeight = 16.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
+        fontFamily = BodyFont,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.6.sp
+        fontSize = 12.5.sp,
+        lineHeight = 16.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
+        fontFamily = BodyFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 10.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.5.sp
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 9.5.sp,
-        lineHeight = 13.sp,
-        letterSpacing = 0.4.sp
+        fontFamily = MonoFont,
+        fontWeight = FontWeight.Medium,
+        fontSize = 10.sp,
+        lineHeight = 13.sp
     )
 )
 
 @Composable
 fun MorphicTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = MorphicMechScheme,
-        typography = MorphicTypography,
+        colorScheme = StudioColorScheme,
+        typography = StudioTypography,
         content = content
     )
 }

@@ -23,14 +23,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleIncomingIntent(intent)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.parseColor("#0A0B0D")),
-            navigationBarStyle = SystemBarStyle.dark(Color.parseColor("#0A0B0D"))
+            statusBarStyle = SystemBarStyle.dark(Color.parseColor("#090A0D")),
+            navigationBarStyle = SystemBarStyle.dark(Color.parseColor("#090A0D"))
         )
         setContent {
             MorphicTheme {
                 MorphicApp(
                     sharedImageUri = pendingSharedUri,
-                    onSharedImageConsumed = { pendingSharedUri = null }
+                    onSharedConsumed = { pendingSharedUri = null }
                 )
             }
         }
@@ -49,9 +49,7 @@ class MainActivity : ComponentActivity() {
                 @Suppress("DEPRECATION")
                 intent.getParcelableExtra(Intent.EXTRA_STREAM)
             }
-            if (uri != null) {
-                pendingSharedUri = uri
-            }
+            if (uri != null) pendingSharedUri = uri
         }
     }
 }
