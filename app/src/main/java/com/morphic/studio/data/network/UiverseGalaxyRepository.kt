@@ -39,7 +39,7 @@ class UiverseGalaxyRepository(private val context: Context) {
             val req = Request.Builder()
                 .url("https://api.github.com/repos/uiverse-io/galaxy/git/trees/main?recursive=1")
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "Morphic-Android-v3")
+                .header("User-Agent", "Morphic-Android-v4")
                 .build()
 
             client.newCall(req).execute().use { resp ->
@@ -95,7 +95,7 @@ class UiverseGalaxyRepository(private val context: Context) {
                 URLEncoder.encode(seg, "UTF-8").replace("+", "%20")
             }
             val url = "https://raw.githubusercontent.com/uiverse-io/galaxy/main/$encodedPath"
-            val req = Request.Builder().url(url).header("User-Agent", "Morphic-Android-v3").build()
+            val req = Request.Builder().url(url).header("User-Agent", "Morphic-Android-v4").build()
 
             client.newCall(req).execute().use { resp ->
                 val raw = resp.body?.string().orEmpty()
@@ -130,7 +130,6 @@ class UiverseGalaxyRepository(private val context: Context) {
             .replace(Regex("<!--([\\s\\S]*?)-->"), "")
             .trim()
 
-        // Always include Tailwind Play CDN safely if HTML uses utility classes
         val usesTw = bodyHtml.contains("class=\"") && (
             bodyHtml.contains("bg-") || bodyHtml.contains("flex") ||
                 bodyHtml.contains("rounded-") || bodyHtml.contains("w-") ||

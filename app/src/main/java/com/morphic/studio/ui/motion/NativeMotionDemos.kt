@@ -76,7 +76,6 @@ fun NativeMotionStage(
     interactive: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    // Periodic auto-pulse so grid thumbnails animate continuously; tapping toggles immediately when interactive
     var tick by remember(motionId) { mutableIntStateOf(0) }
 
     LaunchedEffect(motionId, interactive) {
@@ -229,12 +228,7 @@ private fun ExpandingSearchDemo(expanded: Boolean, large: Boolean) {
             )
         }
         if (expanded) {
-            Text(
-                text = "⌘K",
-                fontFamily = MonoFont,
-                fontSize = 9.sp,
-                color = StudioColors.TextMuted
-            )
+            Text(text = "⌘K", fontFamily = MonoFont, fontSize = 9.sp, color = StudioColors.TextMuted)
         }
     }
 }
@@ -265,11 +259,7 @@ private fun DialogPopDemo(open: Boolean, large: Boolean) {
     val alpha by animateFloatAsState(if (open) 1f else 0f, tween(180), label = "da")
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.35f * alpha))
-        )
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f * alpha)))
         Box(
             modifier = Modifier
                 .scale(scale)
@@ -365,13 +355,7 @@ private fun PushPopScreenDemo(pushed: Boolean, large: Boolean) {
             .background(StudioColors.Surface)
             .border(1.dp, StudioColors.BorderActive, RoundedCornerShape(9.dp))
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .offset(x = backX)
-                .alpha(if (pushed) 0.45f else 1f)
-                .padding(10.dp)
-        ) {
+        Box(modifier = Modifier.fillMaxSize().offset(x = backX).alpha(if (pushed) 0.45f else 1f).padding(10.dp)) {
             Box(Modifier.fillMaxWidth(0.55f).height(6.dp).clip(CircleShape).background(StudioColors.TextSecondary))
         }
         Box(
@@ -426,10 +410,7 @@ private fun GlidingTabDemo(selectedIdx: Int, large: Boolean) {
         )
         Row {
             listOf("A", "B", "C").forEachIndexed { idx, label ->
-                Box(
-                    modifier = Modifier.width(slotW).height(if (large) 30.dp else 22.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(modifier = Modifier.width(slotW).height(if (large) 30.dp else 22.dp), contentAlignment = Alignment.Center) {
                     Text(
                         text = label,
                         fontSize = if (large) 12.sp else 10.sp,
@@ -462,19 +443,11 @@ private fun ButtonMorphDemo(phase: Int, large: Boolean) {
     )
 
     Box(
-        modifier = Modifier
-            .width(w)
-            .height(if (large) 44.dp else 34.dp)
-            .clip(CircleShape)
-            .background(bg),
+        modifier = Modifier.width(w).height(if (large) 44.dp else 34.dp).clip(CircleShape).background(bg),
         contentAlignment = Alignment.Center
     ) {
         when (phase) {
-            1 -> CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                strokeWidth = 2.dp,
-                color = StudioColors.InkDark
-            )
+            1 -> CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = StudioColors.InkDark)
             2 -> Icon(Icons.Rounded.Check, null, tint = StudioColors.InkDark, modifier = Modifier.size(17.dp))
             else -> Text("Save", fontSize = if (large) 13.sp else 11.sp, fontWeight = FontWeight.SemiBold, color = StudioColors.InkDark)
         }
@@ -544,35 +517,13 @@ private fun FabArcDemo(open: Boolean, large: Boolean) {
     val alpha by animateFloatAsState(if (open) 1f else 0f, tween(200), label = "fa")
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.offset(x = -spread, y = -spread * 0.5f).alpha(alpha).size(if (large) 28.dp else 20.dp).clip(CircleShape).background(StudioColors.IceAccent))
+        Box(modifier = Modifier.offset(x = spread, y = -spread * 0.5f).alpha(alpha).size(if (large) 28.dp else 20.dp).clip(CircleShape).background(StudioColors.SageAccent))
         Box(
-            modifier = Modifier
-                .offset(x = -spread, y = -spread * 0.5f)
-                .alpha(alpha)
-                .size(if (large) 28.dp else 20.dp)
-                .clip(CircleShape)
-                .background(StudioColors.IceAccent)
-        )
-        Box(
-            modifier = Modifier
-                .offset(x = spread, y = -spread * 0.5f)
-                .alpha(alpha)
-                .size(if (large) 28.dp else 20.dp)
-                .clip(CircleShape)
-                .background(StudioColors.SageAccent)
-        )
-        Box(
-            modifier = Modifier
-                .size(if (large) 44.dp else 32.dp)
-                .clip(CircleShape)
-                .background(StudioColors.InkWhite),
+            modifier = Modifier.size(if (large) 44.dp else 32.dp).clip(CircleShape).background(StudioColors.InkWhite),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                Icons.Rounded.Add,
-                null,
-                tint = StudioColors.InkDark,
-                modifier = Modifier.size(if (large) 22.dp else 16.dp).rotate(rot)
-            )
+            Icon(Icons.Rounded.Add, null, tint = StudioColors.InkDark, modifier = Modifier.size(if (large) 22.dp else 16.dp).rotate(rot))
         }
     }
 }
@@ -596,10 +547,7 @@ private fun PcWindowDemo(minimized: Boolean, large: Boolean) {
                 .border(1.dp, StudioColors.BorderActive, RoundedCornerShape(8.dp))
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(StudioColors.Elevated)
-                    .padding(horizontal = 7.dp, vertical = 5.dp),
+                modifier = Modifier.fillMaxWidth().background(StudioColors.Elevated).padding(horizontal = 7.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Box(Modifier.size(5.dp).clip(CircleShape).background(Color(0xFFFF5F56)))
@@ -610,14 +558,7 @@ private fun PcWindowDemo(minimized: Boolean, large: Boolean) {
                 Box(Modifier.fillMaxWidth(0.5f).height(5.dp).clip(CircleShape).background(StudioColors.TextMuted))
             }
         }
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .width(42.dp)
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(StudioColors.BorderActive)
-        )
+        Box(modifier = Modifier.align(Alignment.BottomCenter).width(42.dp).height(4.dp).clip(CircleShape).background(StudioColors.BorderActive))
     }
 }
 
@@ -634,11 +575,7 @@ private fun PcDockDemo(focusIndex: Int, large: Boolean) {
     ) {
         (0..4).forEach { i ->
             val diff = kotlin.math.abs(i - focusIndex)
-            val targetScale = when (diff) {
-                0 -> 1.38f
-                1 -> 1.14f
-                else -> 1f
-            }
+            val targetScale = when (diff) { 0 -> 1.38f; 1 -> 1.14f; else -> 1f }
             val sc by animateFloatAsState(targetScale, spring(0.72f, 440f), label = "dk$i")
             val lift by animateDpAsState(if (diff == 0) (-6).dp else if (diff == 1) (-2).dp else 0.dp, spring(0.72f, 440f), label = "dkl$i")
 
@@ -666,11 +603,7 @@ private fun PcTiltDemo(phase: Int, large: Boolean) {
         modifier = Modifier
             .width(if (large) 170.dp else 102.dp)
             .height(if (large) 98.dp else 60.dp)
-            .graphicsLayer {
-                rotationX = rx
-                rotationY = ry
-                cameraDistance = 12f * density
-            }
+            .graphicsLayer { rotationX = rx; rotationY = ry; cameraDistance = 12f * density }
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(listOf(StudioColors.Elevated, StudioColors.Surface)))
             .border(1.dp, StudioColors.BorderActive, RoundedCornerShape(10.dp))

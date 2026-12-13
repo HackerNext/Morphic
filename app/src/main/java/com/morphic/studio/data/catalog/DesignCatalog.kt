@@ -18,12 +18,12 @@ object DesignCatalog {
         val slug = q.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
         return when (source) {
             DesignSource.BEHANCE -> "https://www.behance.net/search/projects/$enc?field=ui%2Fux"
-            DesignSource.SCREENLANE -> "https://screenlane.com/?q=$enc"
             DesignSource.DRIBBBLE -> "https://dribbble.com/search/$slug"
-            DesignSource.PINTEREST -> "https://www.pinterest.com/search/pins/?q=$enc%20ui%20design"
+            DesignSource.SCREENLANE -> "https://screenlane.com/?q=$enc"
+            DesignSource.UI_GARAGE -> "https://uigarage.net/?s=$enc"
+            DesignSource.GODLY -> "https://godly.website/?search=$enc"
             DesignSource.AWWWARDS -> "https://www.awwwards.com/websites/?text=$enc"
-            DesignSource.FIGMA -> "https://www.figma.com/community/search?resource_type=mixed&sort_by=relevancy&query=$enc"
-            DesignSource.LAZYWEB -> "https://design.lazyweb.com/?q=$enc"
+            DesignSource.COLLECT_UI -> "https://collectui.com/designs"
         }
     }
 
@@ -41,18 +41,18 @@ object DesignCatalog {
     }
 
     val quickTopics: List<QuickTopic> = listOf(
-        QuickTopic("Trending", ""),
-        QuickTopic("Food Tracker", "food tracking calorie app ui"),
-        QuickTopic("Habit App", "habit tracker mobile app ui"),
-        QuickTopic("Fintech", "fintech banking wallet app ui"),
-        QuickTopic("Fitness", "fitness workout wearable app ui"),
-        QuickTopic("AI Chat", "ai assistant mobile app ui"),
-        QuickTopic("Shop", "ecommerce shopping mobile app ui"),
-        QuickTopic("Music", "music player app ui"),
-        QuickTopic("Dashboard", "saas analytics dashboard ui"),
-        QuickTopic("Desktop", "macos desktop app ui"),
-        QuickTopic("Travel", "travel booking app ui"),
-        QuickTopic("Notes", "minimal notes productivity app ui")
+        QuickTopic("Trending", "", "All"),
+        QuickTopic("Food Tracker", "food tracking calorie app ui", "Health"),
+        QuickTopic("Habit App", "habit tracker mobile app ui", "Daily"),
+        QuickTopic("Fintech", "fintech banking wallet app ui", "Money"),
+        QuickTopic("Fitness", "fitness workout wearable app ui", "Sport"),
+        QuickTopic("AI Chat", "ai assistant mobile app ui", "AI"),
+        QuickTopic("E-Commerce", "ecommerce shopping mobile app ui", "Shop"),
+        QuickTopic("Music", "music player app ui", "Audio"),
+        QuickTopic("Dashboard", "saas analytics dashboard ui", "Web"),
+        QuickTopic("Desktop OS", "macos desktop app ui", "PC"),
+        QuickTopic("Travel", "travel booking app ui", "Maps"),
+        QuickTopic("Notes", "minimal notes productivity app ui", "Tools")
     )
 
     val styleSpecs: List<DesignStyleSpec> = listOf(

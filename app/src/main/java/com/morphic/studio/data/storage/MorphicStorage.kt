@@ -30,14 +30,18 @@ class MorphicStorage(private val context: Context) {
         context.getSharedPreferences("morphic_v3_fallback", Context.MODE_PRIVATE)
     }
 
-    fun getApiKey(): String = prefs.getString("api_key", "").orEmpty()
+    fun getApiKey(): String = prefs.getString("api_key", "").orEmpty().trim()
     fun saveApiKey(key: String) { prefs.edit().putString("api_key", key.trim()).apply() }
 
     fun getSelectedModel(): GeminiModelOption {
-        val id = prefs.getString("model_id", GeminiModelOption.GEMINI_2_5_FLASH.modelId)
-        return GeminiModelOption.entries.firstOrNull { it.modelId == id } ?: GeminiModelOption.GEMINI_2_5_FLASH
+        val id = prefs.getString("model_id", GeminiModelOption.GEMINI_4_HYDROGEN.modelId)
+        return GeminiModelOption.entries.firstOrNull { it.modelId == id }
+            ?: GeminiModelOption.GEMINI_4_HYDROGEN
     }
-    fun saveSelectedModel(opt: GeminiModelOption) { prefs.edit().putString("model_id", opt.modelId).apply() }
+
+    fun saveSelectedModel(opt: GeminiModelOption) {
+        prefs.edit().putString("model_id", opt.modelId).apply()
+    }
 
     fun loadDossiers(): List<DesignDossier> = runCatching {
         val f = File(context.filesDir, "v3_dossiers.json")

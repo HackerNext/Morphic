@@ -8,3 +8,9 @@
 .externalNativeBuild
 .cxx
 app/build
+
+storage/
+.config/
+.local/
+.ssh/
+.gitconfig

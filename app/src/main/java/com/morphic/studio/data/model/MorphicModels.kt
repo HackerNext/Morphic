@@ -20,22 +20,29 @@ enum class StylesSubTab(val label: String) {
 }
 
 enum class GeminiModelOption(val modelId: String, val label: String) {
-    GEMINI_2_5_FLASH("gemini-2.5-flash", "gemini-2.5-flash"),
-    GEMINI_4_NEON("gemini-4-neon", "gemini-4-neon"),
-    GEMINI_4_HYDROGEN("gemini-4-hydrogen", "gemini-4-hydrogen")
+    GEMINI_4_HYDROGEN("gemini-4-hydrogen", "gemini-4-hydrogen · Free"),
+    GEMINI_3_8_FLASH("gemini-3.8-flash", "gemini-3.8-flash · Free"),
+    GEMINI_3_5_FLASH_LITE("gemini-3.5-flash-lite", "gemini-3.5-flash-lite · Fast"),
+    GEMINI_4_NEON("gemini-4-neon", "gemini-4-neon · Paid")
 }
 
+/**
+ * Only open, login-free visual inspiration archives.
+ * Pinterest and login-gated platforms are intentionally excluded.
+ */
 enum class DesignSource(
     val title: String,
+    val monogram: String,
+    val subtitle: String,
     val homeUrl: String
 ) {
-    BEHANCE("Behance", "https://www.behance.net/search/projects?field=ui%2Fux"),
-    SCREENLANE("Screenlane", "https://screenlane.com/"),
-    DRIBBBLE("Dribbble", "https://dribbble.com/shots/popular/mobile"),
-    PINTEREST("Pinterest", "https://www.pinterest.com/search/pins/?q=mobile%20app%20ui%20design"),
-    AWWWARDS("Awwwards", "https://www.awwwards.com/websites/ui-design/"),
-    FIGMA("Figma", "https://www.figma.com/community/design-systems"),
-    LAZYWEB("Lazyweb", "https://design.lazyweb.com/")
+    BEHANCE("Behance", "Bē", "Case Studies", "https://www.behance.net/search/projects?field=ui%2Fux"),
+    DRIBBBLE("Dribbble", "Dr", "Mobile Shots", "https://dribbble.com/shots/popular/mobile"),
+    SCREENLANE("Screenlane", "Sc", "App Flows", "https://screenlane.com/"),
+    UI_GARAGE("UI Garage", "UG", "UI Patterns", "https://uigarage.net/"),
+    GODLY("Godly", "Gd", "Web Motion", "https://godly.website/"),
+    AWWWARDS("Awwwards", "Aw", "Award Sites", "https://www.awwwards.com/websites/ui-design/"),
+    COLLECT_UI("Collect UI", "CU", "Daily UI", "https://collectui.com/designs")
 }
 
 enum class MotionWebPortal(
@@ -50,7 +57,8 @@ enum class MotionWebPortal(
 
 data class QuickTopic(
     val label: String,
-    val query: String
+    val query: String,
+    val tag: String
 )
 
 data class DesignStyleSpec(

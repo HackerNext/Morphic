@@ -64,7 +64,7 @@ import com.morphic.studio.data.model.DesignDossier
 import com.morphic.studio.data.model.DesignSource
 import com.morphic.studio.data.model.DesignStyleSpec
 import com.morphic.studio.data.model.StylesSubTab
-import com.morphic.studio.ui.MorphicV3State
+import com.morphic.studio.ui.MorphicV4State
 import com.morphic.studio.ui.components.parseColorSafe
 import com.morphic.studio.ui.components.tactileClick
 import com.morphic.studio.ui.theme.MonoFont
@@ -73,7 +73,7 @@ import java.io.File
 
 @Composable
 fun StylesVaultScreen(
-    uiState: MorphicV3State,
+    uiState: MorphicV4State,
     onSelectSubTab: (StylesSubTab) -> Unit,
     onOpenStyleSpec: (DesignStyleSpec?) -> Unit,
     onBrowseStyle: (String, DesignSource) -> Unit,
@@ -186,7 +186,6 @@ fun StylesVaultScreen(
                             .padding(horizontal = 14.dp, vertical = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        // Clean Screenshot Import Action
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -287,7 +286,6 @@ fun StylesVaultScreen(
             }
         }
 
-        // Clean In-Activity Style Detail Overlay
         val activeSpec = uiState.inspectedStyleSpec
         if (activeSpec != null) {
             StyleSpecOverlay(
@@ -331,11 +329,9 @@ private fun StylePhoneMockupCanvas(spec: DesignStyleSpec, modifier: Modifier = M
             else -> 13.dp.toPx()
         }
 
-        // Top mini status dots
         drawCircle(fg.copy(alpha = 0.45f), 2.5.dp.toPx(), Offset(12.dp.toPx(), 11.dp.toPx()))
         drawRoundRect(fg.copy(alpha = 0.35f), Offset(w - 30.dp.toPx(), 9.dp.toPx()), Size(18.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx()))
 
-        // Hero card
         val cardY = 20.dp.toPx()
         val cardH = h * 0.44f
         if (spec.id == "neo_brutal") {
@@ -352,7 +348,6 @@ private fun StylePhoneMockupCanvas(spec: DesignStyleSpec, modifier: Modifier = M
         drawRoundRect(fg.copy(alpha = 0.85f), Offset(18.dp.toPx(), cardY + 10.dp.toPx()), Size(w * 0.38f, 5.dp.toPx()), CornerRadius(2.dp.toPx()))
         drawRoundRect(acc, Offset(18.dp.toPx(), cardY + cardH - 16.dp.toPx()), Size(w * 0.30f, 8.dp.toPx()), CornerRadius(if (r > 8f) 10.dp.toPx() else 2.dp.toPx()))
 
-        // 2 bottom mini Bento tiles
         val rowY = cardY + cardH + 7.dp.toPx()
         val tileW = (w - 26.dp.toPx()) / 2f
         val tileH = h - rowY - 10.dp.toPx()
@@ -391,22 +386,13 @@ private fun StyleSpecOverlay(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text(spec.name, style = MaterialTheme.typography.headlineSmall, color = StudioColors.TextPrimary)
                 Text(spec.tag, style = MaterialTheme.typography.labelSmall, color = StudioColors.IceAccent)
             }
             Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(StudioColors.Surface)
-                    .border(1.dp, StudioColors.Border, CircleShape)
-                    .tactileClick { onClose() },
+                modifier = Modifier.size(34.dp).clip(CircleShape).background(StudioColors.Surface).border(1.dp, StudioColors.Border, CircleShape).tactileClick { onClose() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Rounded.Close, "Close", tint = StudioColors.TextPrimary, modifier = Modifier.size(17.dp))
@@ -422,7 +408,6 @@ private fun StyleSpecOverlay(
                 .border(1.dp, StudioColors.BorderActive, RoundedCornerShape(14.dp))
         )
 
-        // Color Swatches Row
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(spec.bgHex, spec.surfaceHex, spec.accentHex, spec.accent2Hex).forEach { hex ->
                 Column(
@@ -447,7 +432,6 @@ private fun StyleSpecOverlay(
             }
         }
 
-        // Crisp Key-Value Specs
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -489,13 +473,13 @@ private fun StyleSpecOverlay(
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("Browse Live Examples", style = MaterialTheme.typography.labelLarge, color = StudioColors.InkDark)
+                Text("Browse on Behance", style = MaterialTheme.typography.labelLarge, color = StudioColors.InkDark)
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = StudioColors.InkDark, modifier = Modifier.size(16.dp))
             }
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(DesignSource.DRIBBBLE, DesignSource.SCREENLANE, DesignSource.PINTEREST).forEach { src ->
+            listOf(DesignSource.DRIBBBLE, DesignSource.SCREENLANE, DesignSource.UI_GARAGE).forEach { src ->
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -530,22 +514,13 @@ fun DesignDossierOverlay(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(dossier.title, style = MaterialTheme.typography.headlineSmall, color = StudioColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${dossier.sourceLabel} · ${dossier.uiStyle}", style = MaterialTheme.typography.bodySmall, color = StudioColors.IceAccent)
             }
             Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(StudioColors.Surface)
-                    .border(1.dp, StudioColors.Border, CircleShape)
-                    .tactileClick { onClose() },
+                modifier = Modifier.size(34.dp).clip(CircleShape).background(StudioColors.Surface).border(1.dp, StudioColors.Border, CircleShape).tactileClick { onClose() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Rounded.Close, "Close", tint = StudioColors.TextPrimary, modifier = Modifier.size(17.dp))
@@ -589,6 +564,25 @@ fun DesignDossierOverlay(
             HorizontalDivider(color = StudioColors.Border)
             SpecPair("Layout", dossier.layoutAnatomy)
             SpecPair("Notes", dossier.typographyNotes)
+            if (dossier.screenUxNotes.isNotBlank()) {
+                SpecPair("UX Flow", dossier.screenUxNotes)
+            }
+        }
+
+        if (dossier.componentsDetected.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                dossier.componentsDetected.forEach { comp ->
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(StudioColors.Surface)
+                            .border(1.dp, StudioColors.Border, CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(comp, style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
+                    }
+                }
+            }
         }
 
         Box(

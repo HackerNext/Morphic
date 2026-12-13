@@ -14,19 +14,21 @@ import androidx.compose.ui.unit.sp
 import com.morphic.studio.R
 
 object StudioColors {
-    val Canvas = Color(0xFF090A0D)        // Deep matte obsidian
-    val Surface = Color(0xFF111318)       // Anodized dark titanium
-    val Elevated = Color(0xFF191C24)      // Tactile raised pill/card
-    val Well = Color(0xFF0D0F14)          // Recessed search / code well
-    val Border = Color(0xFF212530)        // Subtle 1dp structural hairline
-    val BorderActive = Color(0xFF343B4C)  // Active focus hairline
-    val InkWhite = Color(0xFFF4F6FA)      // Primary crisp white / active fill
-    val InkDark = Color(0xFF090A0D)       // Text on white active fill
+    val Canvas = Color(0xFF090A0D)
+    val Surface = Color(0xFF111318)
+    val Elevated = Color(0xFF191C24)
+    val Well = Color(0xFF0D0F14)
+    val Border = Color(0xFF212530)
+    val BorderActive = Color(0xFF343B4C)
+    val InkWhite = Color(0xFFF4F6FA)
+    val InkDark = Color(0xFF090A0D)
     val TextPrimary = Color(0xFFEFF1F5)
     val TextSecondary = Color(0xFF8B92A3)
     val TextMuted = Color(0xFF5A6173)
-    val IceAccent = Color(0xFF7AA2F7)     // Calm glacial slate-blue highlight
-    val SageAccent = Color(0xFF4ADE80)    // Soft live indicator dot
+    val IceAccent = Color(0xFF7AA2F7)
+    val Periwinkle = Color(0xFF9D8CFF)
+    val MintAccent = Color(0xFF4FD1C5)
+    val SageAccent = Color(0xFF4ADE80)
     val RoseError = Color(0xFFF87171)
 }
 
@@ -59,7 +61,7 @@ private val StudioColorScheme = darkColorScheme(
     onPrimary = StudioColors.InkDark,
     secondary = StudioColors.IceAccent,
     onSecondary = StudioColors.InkDark,
-    tertiary = StudioColors.SageAccent,
+    tertiary = StudioColors.MintAccent,
     background = StudioColors.Canvas,
     onBackground = StudioColors.TextPrimary,
     surface = StudioColors.Surface,
@@ -80,10 +82,10 @@ val StudioTypography = Typography(
     ),
     titleMedium = TextStyle(
         fontFamily = DisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
         lineHeight = 20.sp,
-        letterSpacing = (-0.2).sp
+        letterSpacing = (-0.3).sp
     ),
     titleSmall = TextStyle(
         fontFamily = BodyFont,

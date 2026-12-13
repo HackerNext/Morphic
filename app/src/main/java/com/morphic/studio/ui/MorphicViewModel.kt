@@ -32,10 +32,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-data class MorphicV3State(
+data class MorphicV4State(
     val activeTab: AppTab = AppTab.DESIGNS,
 
-    // Tab 1: Designs Home (Dribbble-style live visual feed right on launch)
+    // Tab 1: Designs Home
     val activeSource: DesignSource = DesignSource.BEHANCE,
     val activeTopicLabel: String = "Trending",
     val searchQuery: String = "",
@@ -73,9 +73,11 @@ data class MorphicV3State(
     val savedDossiers: List<DesignDossier> = emptyList(),
     val savedBookmarks: List<SavedBookmark> = emptyList(),
 
-    // Settings & Toast
+    // Settings, Key Testing & Toast
     val apiKey: String = "",
-    val selectedModel: GeminiModelOption = GeminiModelOption.GEMINI_2_5_FLASH,
+    val selectedModel: GeminiModelOption = GeminiModelOption.GEMINI_4_HYDROGEN,
+    val isTestingKey: Boolean = false,
+    val keyTestResult: Pair<Boolean, String>? = null,
     val toastMessage: String? = null
 ) {
     val galaxyCategories: List<Pair<String, Int>>
@@ -103,14 +105,14 @@ class MorphicViewModel(application: Application) : AndroidViewModel(application)
     private val deconstructor = DesignDeconstructorEngine()
 
     private val _uiState = MutableStateFlow(
-        MorphicV3State(
+        MorphicV4State(
             apiKey = storage.getApiKey(),
             selectedModel = storage.getSelectedModel(),
             savedDossiers = storage.loadDossiers(),
             savedBookmarks = storage.loadBookmarks()
         )
     )
-    val uiState: StateFlow<MorphicV3State> = _uiState.asStateFlow()
+    val uiState: StateFlow<MorphicV4State> = _uiState.asStateFlow()
 
     init {
         syncGalaxy(false)
@@ -123,7 +125,6 @@ class MorphicViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    // Designs Feed
     fun updateSearchQuery(q: String) { _uiState.update { it.copy(searchQuery = q) } }
 
     fun submitDesignSearch(query: String, source: DesignSource = _uiState.value.activeSource) {
@@ -134,7 +135,7 @@ class MorphicViewModel(application: Application) : AndroidViewModel(application)
                 inspectedStyleSpec = null,
                 activeSource = source,
                 searchQuery = query,
-                activeTopicLabel = if (query.isBlank()) "Trending" else "",
+                activeTopicLabel = if (query.isBlank()) "Trending" else "Custom",
                 feedUrl = url,
                 currentBrowserUrl = url,
                 currentBrowserTitle = source.title,
@@ -292,11 +293,30 @@ class MorphicViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(savedDossiers = updated) }
     }
 
-    // Settings & Toast
+    // Settings & Live API Key Test
+    fun testApiKey(key: String, model: GeminiModelOption) {
+        if (_uiState.value.isTestingKey) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTestingKey = true, keyTestResult = null) }
+            val result = deconstructor.testApiKey(key, model.modelId)
+            _uiState.update { it.copy(isTestingKey = false, keyTestResult = result) }
+        }
+    }
+
+    fun clearKeyTestResult() { _uiState.update { it.copy(keyTestResult = null) } }
+
     fun saveSettings(key: String, model: GeminiModelOption) {
-        storage.saveApiKey(key)
+        val clean = key.trim()
+        storage.saveApiKey(clean)
         storage.saveSelectedModel(model)
-        _uiState.update { it.copy(apiKey = key.trim(), selectedModel = model, toastMessage = "Saved") }
+        _uiState.update {
+            it.copy(
+                apiKey = clean,
+                selectedModel = model,
+                keyTestResult = null,
+                toastMessage = if (clean.isNotEmpty()) "Vision Key Saved" else "Cleared API Key"
+            )
+        }
     }
 
     fun postToast(msg: String) { _uiState.update { it.copy(toastMessage = msg) } }

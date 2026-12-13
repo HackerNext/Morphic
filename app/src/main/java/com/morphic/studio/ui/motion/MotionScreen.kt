@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -69,7 +68,7 @@ import com.morphic.studio.data.model.MotionTab
 import com.morphic.studio.data.model.MotionWebPortal
 import com.morphic.studio.data.model.NativeMotionSpec
 import com.morphic.studio.data.network.UiverseGalaxyRepository
-import com.morphic.studio.ui.MorphicV3State
+import com.morphic.studio.ui.MorphicV4State
 import com.morphic.studio.ui.components.CleanSearchField
 import com.morphic.studio.ui.components.tactileClick
 import com.morphic.studio.ui.theme.MonoFont
@@ -77,7 +76,7 @@ import com.morphic.studio.ui.theme.StudioColors
 
 @Composable
 fun MotionScreen(
-    uiState: MorphicV3State,
+    uiState: MorphicV4State,
     galaxyRepo: UiverseGalaxyRepository,
     onSelectSubTab: (MotionTab) -> Unit,
     onSelectCategory: (MotionCategory) -> Unit,
@@ -101,7 +100,6 @@ fun MotionScreen(
                 .padding(top = 6.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Clean Segmented Switcher
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -155,7 +153,6 @@ fun MotionScreen(
             }
         }
 
-        // In-Activity Full-Stage Overlay for Native Motion (Zero ModalBottomSheet Bugs)
         val activeNative = uiState.activeNativeMotion
         if (activeNative != null) {
             NativeMotionInspectorOverlay(
@@ -165,7 +162,6 @@ fun MotionScreen(
             )
         }
 
-        // In-Activity Full-Stage Overlay for Uiverse Galaxy WebView (Zero Black Boxes!)
         val activeGalaxy = uiState.activeGalaxyItem
         if (activeGalaxy != null) {
             GalaxyFullStageOverlay(
@@ -193,10 +189,7 @@ private fun InteractiveMotionGridPane(
         else NativeMotionCatalog.items.filter { it.category == selectedCategory }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -210,11 +203,7 @@ private fun InteractiveMotionGridPane(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(if (active) StudioColors.Elevated else Color.Transparent)
-                        .border(
-                            1.dp,
-                            if (active) StudioColors.BorderActive else StudioColors.Border,
-                            CircleShape
-                        )
+                        .border(1.dp, if (active) StudioColors.BorderActive else StudioColors.Border, CircleShape)
                         .tactileClick { onSelectCategory(cat) }
                         .padding(horizontal = 11.dp, vertical = 6.dp)
                 ) {
@@ -227,7 +216,6 @@ private fun InteractiveMotionGridPane(
             }
         }
 
-        // Clean Visual 2-Column Live Moving Animation Grid (Zero Text Bloat!)
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 16.dp),
@@ -248,14 +236,10 @@ private fun InteractiveMotionGridPane(
                     NativeMotionStage(
                         motionId = spec.id,
                         interactive = false,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(108.dp)
+                        modifier = Modifier.fillMaxWidth().height(108.dp)
                     )
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 2.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -267,11 +251,7 @@ private fun InteractiveMotionGridPane(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            text = "${spec.durationMs}ms",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = StudioColors.TextMuted
-                        )
+                        Text(text = "${spec.durationMs}ms", style = MaterialTheme.typography.labelSmall, color = StudioColors.TextMuted)
                     }
                 }
             }
@@ -281,7 +261,7 @@ private fun InteractiveMotionGridPane(
 
 @Composable
 private fun GalaxyListPane(
-    uiState: MorphicV3State,
+    uiState: MorphicV4State,
     onSync: (Boolean) -> Unit,
     onSelectCategory: (String) -> Unit,
     onSearchChange: (String) -> Unit,
@@ -296,9 +276,7 @@ private fun GalaxyListPane(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 14.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -331,9 +309,7 @@ private fun GalaxyListPane(
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             uiState.galaxyCategories.forEach { (cat, count) ->
@@ -390,25 +366,11 @@ private fun GalaxyListPane(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = item.displayTitle,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = StudioColors.TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${item.category} · @${item.author}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = StudioColors.TextMuted,
-                                maxLines = 1
-                            )
+                            Text(item.displayTitle, style = MaterialTheme.typography.titleSmall, color = StudioColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${item.category} · @${item.author}", style = MaterialTheme.typography.bodySmall, color = StudioColors.TextMuted, maxLines = 1)
                         }
                         Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(StudioColors.Elevated),
+                            modifier = Modifier.size(30.dp).clip(CircleShape).background(StudioColors.Elevated),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Rounded.PlayArrow, null, tint = StudioColors.InkWhite, modifier = Modifier.size(16.dp))
@@ -427,11 +389,7 @@ private fun GalaxyListPane(
                                 .padding(vertical = 11.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "Load more (${filtered.size - visible.size})",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = StudioColors.TextPrimary
-                            )
+                            Text("Load more (${filtered.size - visible.size})", style = MaterialTheme.typography.labelLarge, color = StudioColors.TextPrimary)
                         }
                     }
                 }
@@ -443,7 +401,7 @@ private fun GalaxyListPane(
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun MotionWebPane(
-    uiState: MorphicV3State,
+    uiState: MorphicV4State,
     onSwitchPortal: (MotionWebPortal) -> Unit,
     onQueryChange: (String) -> Unit,
     onSubmitSearch: () -> Unit
@@ -459,10 +417,7 @@ private fun MotionWebPane(
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CleanSearchField(
             value = uiState.motionWebQuery,
             onValueChange = onQueryChange,
@@ -472,10 +427,7 @@ private fun MotionWebPane(
         )
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp),
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             MotionWebPortal.entries.forEach { portal ->
@@ -488,11 +440,7 @@ private fun MotionWebPane(
                         .tactileClick { onSwitchPortal(portal) }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text(
-                        text = portal.title,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (active) StudioColors.InkDark else StudioColors.TextSecondary
-                    )
+                    Text(portal.title, style = MaterialTheme.typography.labelMedium, color = if (active) StudioColors.InkDark else StudioColors.TextSecondary)
                 }
             }
         }
@@ -510,10 +458,7 @@ private fun MotionWebPane(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     WebView(ctx).apply {
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
+                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                         val cm = CookieManager.getInstance()
                         cm.setAcceptCookie(true)
                         cm.setAcceptThirdPartyCookies(this, true)
@@ -568,38 +513,21 @@ private fun NativeMotionInspectorOverlay(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text(spec.name, style = MaterialTheme.typography.headlineSmall, color = StudioColors.TextPrimary)
                 Text("${spec.platform} · ${spec.category.label}", style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
             }
             Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(StudioColors.Surface)
-                    .border(1.dp, StudioColors.Border, CircleShape)
-                    .tactileClick { onClose() },
+                modifier = Modifier.size(34.dp).clip(CircleShape).background(StudioColors.Surface).border(1.dp, StudioColors.Border, CircleShape).tactileClick { onClose() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Rounded.Close, "Close", tint = StudioColors.TextPrimary, modifier = Modifier.size(17.dp))
             }
         }
 
-        // Large Interactive Native Stage (Tap anywhere to cycle state!)
-        NativeMotionStage(
-            motionId = spec.id,
-            interactive = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(250.dp)
-        )
+        NativeMotionStage(motionId = spec.id, interactive = true, modifier = Modifier.fillMaxWidth().height(250.dp))
 
-        // Compact Spec Row (No Essays)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SpecChip("Duration", "${spec.durationMs}ms", Modifier.weight(1f))
             SpecChip("Trigger", spec.trigger, Modifier.weight(1f))
@@ -616,13 +544,7 @@ private fun NativeMotionInspectorOverlay(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Easing · ${spec.easing}", style = MaterialTheme.typography.labelSmall, color = StudioColors.IceAccent)
-                Text(
-                    text = spec.cssCode,
-                    fontFamily = MonoFont,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    color = StudioColors.TextSecondary
-                )
+                Text(text = spec.cssCode, fontFamily = MonoFont, fontSize = 11.sp, lineHeight = 16.sp, color = StudioColors.TextSecondary)
             }
         }
 
@@ -677,39 +599,20 @@ private fun GalaxyFullStageOverlay(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.displayTitle, style = MaterialTheme.typography.headlineSmall, color = StudioColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${item.category} · @${item.author}", style = MaterialTheme.typography.bodySmall, color = StudioColors.TextSecondary)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(StudioColors.Surface)
-                        .border(1.dp, StudioColors.Border, CircleShape)
-                        .tactileClick { onToggleDark() },
+                    modifier = Modifier.size(34.dp).clip(CircleShape).background(StudioColors.Surface).border(1.dp, StudioColors.Border, CircleShape).tactileClick { onToggleDark() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (darkStage) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = "Theme",
-                        tint = StudioColors.TextPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Icon(if (darkStage) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "Theme", tint = StudioColors.TextPrimary, modifier = Modifier.size(16.dp))
                 }
                 Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(StudioColors.Surface)
-                        .border(1.dp, StudioColors.Border, CircleShape)
-                        .tactileClick { onClose() },
+                    modifier = Modifier.size(34.dp).clip(CircleShape).background(StudioColors.Surface).border(1.dp, StudioColors.Border, CircleShape).tactileClick { onClose() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Rounded.Close, "Close", tint = StudioColors.TextPrimary, modifier = Modifier.size(17.dp))
@@ -717,7 +620,6 @@ private fun GalaxyFullStageOverlay(
             }
         }
 
-        // In-Activity Full-Height WebView Stage (Proper MATCH_PARENT + HTTPS Base URL)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -739,10 +641,7 @@ private fun GalaxyFullStageOverlay(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         WebView(ctx).apply {
-                            layoutParams = ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT
-                            )
+                            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                             setBackgroundColor(android.graphics.Color.TRANSPARENT)
                             val cm = CookieManager.getInstance()
                             cm.setAcceptCookie(true)

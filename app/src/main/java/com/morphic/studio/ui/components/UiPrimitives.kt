@@ -32,18 +32,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.morphic.studio.ui.theme.DisplayFont
 import com.morphic.studio.ui.theme.StudioColors
 
 fun Modifier.tactileClick(
@@ -73,35 +80,149 @@ fun Modifier.tactileClick(
         }
 }
 
+/**
+ * Sculpted interlocking modular "M" mark combining:
+ * - Figma's layered rounded geometric modules
+ * - Dribbble's dynamic kinetic ribbon flow & orb
+ * - Behance's crisp architectural contrast
+ */
 @Composable
-fun MorphicGlyph(size: Dp = 22.dp, modifier: Modifier = Modifier) {
+fun MorphicBrandMark(
+    size: Dp = 28.dp,
+    progress: Float = 1f,
+    modifier: Modifier = Modifier
+) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val outer = Path().apply {
-            moveTo(w * 0.5f, h * 0.08f)
-            lineTo(w * 0.88f, h * 0.29f)
-            lineTo(w * 0.88f, h * 0.71f)
-            lineTo(w * 0.5f, h * 0.92f)
-            lineTo(w * 0.12f, h * 0.71f)
-            lineTo(w * 0.12f, h * 0.29f)
-            close()
-        }
-        val inner = Path().apply {
-            moveTo(w * 0.5f, h * 0.28f)
-            lineTo(w * 0.70f, h * 0.40f)
-            lineTo(w * 0.70f, h * 0.60f)
-            lineTo(w * 0.5f, h * 0.72f)
-            lineTo(w * 0.30f, h * 0.60f)
-            lineTo(w * 0.30f, h * 0.40f)
-            close()
-        }
-        drawPath(
-            path = outer,
-            color = StudioColors.InkWhite,
-            style = Stroke(width = w * 0.075f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val p = progress.coerceIn(0f, 1f)
+
+        val p1 = (p / 0.45f).coerceIn(0f, 1f)
+        val p2 = ((p - 0.18f) / 0.5f).coerceIn(0f, 1f)
+        val p3 = ((p - 0.38f) / 0.5f).coerceIn(0f, 1f)
+        val p4 = ((p - 0.62f) / 0.38f).coerceIn(0f, 1f)
+
+        // Subtle sculpted squircle housing
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF1A1E2A), Color(0xFF10131B)),
+                start = Offset(0f, 0f),
+                end = Offset(w, h)
+            ),
+            cornerRadius = CornerRadius(w * 0.28f, h * 0.28f)
         )
-        drawPath(path = inner, color = StudioColors.IceAccent)
+
+        val strokeW = w * 0.155f
+        val leftX = w * 0.26f
+        val midX = w * 0.50f
+        val rightX = w * 0.74f
+        val topY = h * 0.27f
+        val botY = h * 0.73f
+        val valleyY = h * 0.56f
+
+        // 1. Left sculpted capsule pillar (Platinum)
+        if (p1 > 0f) {
+            val curTop = botY - (botY - topY) * p1
+            drawLine(
+                brush = Brush.verticalGradient(
+                    colors = listOf(StudioColors.InkWhite, Color(0xFFD2D8E6))
+                ),
+                start = Offset(leftX, botY),
+                end = Offset(leftX, curTop),
+                strokeWidth = strokeW,
+                cap = StrokeCap.Round
+            )
+        }
+
+        // 2. Left-to-center kinetic diagonal ribbon (Ice Slate Blue)
+        if (p2 > 0f) {
+            val endX = leftX + (midX - leftX) * p2
+            val endY = topY + (valleyY - topY) * p2
+            drawLine(
+                brush = Brush.linearGradient(
+                    colors = listOf(StudioColors.IceAccent, StudioColors.Periwinkle),
+                    start = Offset(leftX, topY),
+                    end = Offset(midX, valleyY)
+                ),
+                start = Offset(leftX, topY),
+                end = Offset(endX, endY),
+                strokeWidth = strokeW,
+                cap = StrokeCap.Round
+            )
+        }
+
+        // 3. Center-to-right overlapping arch ribbon (Periwinkle Violet)
+        if (p3 > 0f) {
+            val endX = midX + (rightX - midX) * p3
+            val endY = valleyY - (valleyY - (topY + h * 0.08f)) * p3
+            drawLine(
+                brush = Brush.linearGradient(
+                    colors = listOf(StudioColors.Periwinkle, Color(0xFF7B6BFF)),
+                    start = Offset(midX, valleyY),
+                    end = Offset(rightX, topY)
+                ),
+                start = Offset(midX, valleyY),
+                end = Offset(endX, endY),
+                strokeWidth = strokeW,
+                cap = StrokeCap.Round
+            )
+        }
+
+        // 4. Right lower modular capsule (Mint Teal) + Floating Figma/Dribbble precision node
+        if (p4 > 0f) {
+            val capsuleTop = botY - (botY - h * 0.54f) * p4
+            drawLine(
+                color = StudioColors.MintAccent,
+                start = Offset(rightX, botY),
+                end = Offset(rightX, capsuleTop),
+                strokeWidth = strokeW,
+                cap = StrokeCap.Round
+            )
+            drawCircle(
+                color = StudioColors.InkWhite,
+                radius = strokeW * 0.52f * p4,
+                center = Offset(rightX, topY + h * 0.01f)
+            )
+        }
+    }
+}
+
+@Composable
+fun MorphicWordmarkLockup(
+    markSize: Dp = 28.dp,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        MorphicBrandMark(size = markSize)
+        Text(
+            text = buildAnnotatedString {
+                withStyle(
+                    SpanStyle(
+                        fontFamily = DisplayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        letterSpacing = (-0.6).sp,
+                        color = StudioColors.InkWhite
+                    )
+                ) {
+                    append("morphic")
+                }
+                withStyle(
+                    SpanStyle(
+                        fontFamily = DisplayFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = StudioColors.IceAccent
+                    )
+                ) {
+                    append(".")
+                }
+            }
+        )
     }
 }
 
@@ -116,10 +237,10 @@ fun CleanSearchField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(StudioColors.Surface)
-            .border(1.dp, StudioColors.Border, RoundedCornerShape(11.dp))
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .border(1.dp, StudioColors.Border, RoundedCornerShape(12.dp))
+            .padding(horizontal = 13.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {

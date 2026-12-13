@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +43,9 @@ import com.morphic.studio.ui.theme.StudioColors
 fun SettingsOverlay(
     currentApiKey: String,
     currentModel: GeminiModelOption,
+    isTestingKey: Boolean,
+    keyTestResult: Pair<Boolean, String>?,
+    onTestKey: (String, GeminiModelOption) -> Unit,
     onSave: (String, GeminiModelOption) -> Unit,
     onClose: () -> Unit
 ) {
@@ -51,6 +57,7 @@ fun SettingsOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(StudioColors.Canvas)
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -75,7 +82,7 @@ fun SettingsOverlay(
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Gemini API Key (Optional)", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
+                Text("Gemini API Key (Google AI Studio)", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
                 Text(
                     text = if (reveal) "Hide" else "Show",
                     style = MaterialTheme.typography.labelMedium,
@@ -103,8 +110,28 @@ fun SettingsOverlay(
             )
         }
 
+        // Live Key Verification Pill
+        if (keyTestResult != null) {
+            val (ok, msg) = keyTestResult
+            val col = if (ok) StudioColors.SageAccent else StudioColors.RoseError
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(col.copy(alpha = 0.12f))
+                    .border(1.dp, col.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
+            ) {
+                Text(
+                    text = if (ok) "✓ $msg" else "✕ $msg",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = col
+                )
+            }
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Model", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
+            Text("Vision Model", style = MaterialTheme.typography.labelMedium, color = StudioColors.TextSecondary)
             GeminiModelOption.entries.forEach { opt ->
                 val selected = model == opt
                 Row(
@@ -124,19 +151,41 @@ fun SettingsOverlay(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(11.dp))
-                .background(StudioColors.InkWhite)
-                .tactileClick {
-                    onSave(keyText, model)
-                    onClose()
-                }
-                .padding(vertical = 13.dp),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Save", style = MaterialTheme.typography.labelLarge, color = StudioColors.InkDark)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(StudioColors.Surface)
+                    .border(1.dp, StudioColors.BorderActive, RoundedCornerShape(11.dp))
+                    .tactileClick(enabled = !isTestingKey) { onTestKey(keyText, model) }
+                    .padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (isTestingKey) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = StudioColors.InkWhite)
+                } else {
+                    Text("Test Key", style = MaterialTheme.typography.labelLarge, color = StudioColors.TextPrimary)
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1.3f)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(StudioColors.InkWhite)
+                    .tactileClick {
+                        onSave(keyText, model)
+                        onClose()
+                    }
+                    .padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Save", style = MaterialTheme.typography.labelLarge, color = StudioColors.InkDark)
+            }
         }
     }
 }
