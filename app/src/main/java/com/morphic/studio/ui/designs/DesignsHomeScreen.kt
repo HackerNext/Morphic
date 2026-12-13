@@ -356,45 +356,36 @@ fun DesignsHomeScreen(
                 )
             }
 
-            // Dimmed Scrim + Animated Architectural Picker Panel (Source or Category)
-            AnimatedVisibility(
-                visible = openPanel != ActiveControlPanel.NONE,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.fillMaxSize()
-            ) {
+            // Dimmed Scrim + Architectural Picker Panel (Source or Category)
+            if (openPanel != ActiveControlPanel.NONE) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.62f))
                         .tactileClick { openPanel = ActiveControlPanel.NONE }
                 )
-            }
-
-            AnimatedVisibility(
-                visible = openPanel != ActiveControlPanel.NONE,
-                enter = expandVertically(spring(dampingRatio = 0.82f, stiffness = 420f)) + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(10.dp)
-            ) {
-                when (openPanel) {
-                    ActiveControlPanel.SOURCE -> SourcePickerGrid(
-                        activeSource = uiState.activeSource,
-                        onPick = { src ->
-                            openPanel = ActiveControlPanel.NONE
-                            onSwitchSource(src)
-                        }
-                    )
-                    ActiveControlPanel.TOPIC -> TopicPickerGrid(
-                        activeTopic = uiState.activeTopicLabel,
-                        onPick = { label ->
-                            openPanel = ActiveControlPanel.NONE
-                            onSelectTopic(label)
-                        }
-                    )
-                    ActiveControlPanel.NONE -> Unit
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(10.dp)
+                ) {
+                    when (openPanel) {
+                        ActiveControlPanel.SOURCE -> SourcePickerGrid(
+                            activeSource = uiState.activeSource,
+                            onPick = { src ->
+                                openPanel = ActiveControlPanel.NONE
+                                onSwitchSource(src)
+                            }
+                        )
+                        ActiveControlPanel.TOPIC -> TopicPickerGrid(
+                            activeTopic = uiState.activeTopicLabel,
+                            onPick = { label ->
+                                openPanel = ActiveControlPanel.NONE
+                                onSelectTopic(label)
+                            }
+                        )
+                        ActiveControlPanel.NONE -> Unit
+                    }
                 }
             }
 
